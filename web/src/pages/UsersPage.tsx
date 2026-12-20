@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { RefreshCw, Search } from "lucide-react";
+import { ArrowUpRight, Clock3, MonitorSmartphone, RefreshCw, Search, UserRound } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatDate, formatNumber, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge, ClientTypeBadge } from "@/components/StatusBadge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ClientTypeBadge } from "@/components/StatusBadge";
+import { Avatar } from "@/components/Avatar";
 
 export default function UsersPage() {
   const { data, loading, error, reload } = useFetch<any>("/api/users");
@@ -25,76 +24,92 @@ export default function UsersPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="People"
         title="用户"
-        description="全部实例用户、所属工作区与活跃情况"
+        description="实例内的全部用户、工作区成员关系与活跃情况（只读）。"
         actions={
-          <div className="flex items-center gap-2">
+          <>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input className="w-56 pl-8" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
+              <Input className="w-56 pl-9" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <Button variant="outline" size="icon" onClick={reload}><RefreshCw className="h-4 w-4" /></Button>
-          </div>
+            <Button variant="secondary" size="icon" onClick={reload} title="刷新">
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </>
         }
       />
-      <Card>
-        <CardContent className="px-2 pb-2">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>用户</TableHead>
-                <TableHead>工作区</TableHead>
-                <TableHead>最近活跃</TableHead>
-                <TableHead>客户端</TableHead>
-                <TableHead className="text-right">30 天活跃</TableHead>
-                <TableHead className="text-right">30 天任务</TableHead>
-                <TableHead>注册时间</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((u: any) => (
-                <TableRow key={u.id}>
-                  <TableCell>
-                    <Link to={`/users/${u.id}`} className="font-medium hover:text-primary hover:underline">{u.name}</Link>
-                    <div className="text-[11px] text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {u.workspaces?.length ? u.workspaces.map((w: any) => (
-                        <Link key={w.workspace_id} to={`/workspaces/${w.workspace_id}`}>
-                          <Badge variant="outline" className="hover:border-primary/50">
-                            {w.workspace_name} · {w.role}
-                          </Badge>
-                        </Link>
-                      )) : <span className="text-xs text-muted-foreground">-</span>}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-xs">{u.last_active_at ? relativeTime(u.last_active_at) : "-"}</div>
-                    <div className="text-[11px] text-muted-foreground">{u.last_active_at ? formatDate(u.last_active_at) : ""}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      {u.last_client_type ? <ClientTypeBadge type={u.last_client_type} /> : <span className="text-xs text-muted-foreground">-</span>}
-                      {u.last_client_version && <span className="font-mono text-[11px] text-muted-foreground">{u.last_client_version}</span>}
-                    </div>
-                    {u.last_os && <div className="mt-0.5 text-[11px] text-muted-foreground">{u.last_os}</div>}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{u.active_days_30d ?? 0} 天</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatNumber(u.tasks_30d)}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDate(u.created_at)}</TableCell>
-                </TableRow>
-              ))}
-              {!items.length && (
-                <TableRow><TableCell colSpan={7} className="py-10 text-center text-xs text-muted-foreground">没有匹配的用户</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <p className="text-[11px] text-muted-foreground">只读模式：账号注册、封禁与删除由 Multica 上游流程处理，本控制台不提供用户修改操作。</p>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        {items.map((u: any, idx: number) => (
+          <Link
+            key={u.id}
+            to={`/users/${u.id}`}
+            className="group relative animate-fade-up overflow-hidden rounded-[32px] border border-black/[0.06] bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
+            style={{ animationDelay: `${idx * 60}ms` }}
+          >
+            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-brand-100/70 blur-3xl transition-opacity group-hover:opacity-100" />
+            <div className="relative flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar name={u.name} size="lg" status={u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 86400000 ? "online" : "offline"} />
+                <div className="min-w-0">
+                  <div className="truncate font-display text-xl font-extrabold tracking-[-0.03em] group-hover:text-brand-600">{u.name}</div>
+                  <div className="mt-0.5 truncate text-xs text-ink-muted">{u.email}</div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {u.workspaces?.length ? (
+                      u.workspaces.map((w: any) => (
+                        <span key={w.workspace_id} className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-2.5 py-1 text-[10px] font-bold text-ink-soft">
+                          {w.workspace_name}
+                          <span className="font-medium text-ink-faint">· {w.role}</span>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[11px] text-ink-faint">未加入任何工作区</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white">
+                <ArrowUpRight className="h-4 w-4" />
+              </div>
+            </div>
+
+            <div className="relative mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-black/[0.05]">
+              <div className="bg-white/90 px-3.5 py-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><Clock3 className="h-3 w-3" /> 活跃</div>
+                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{u.active_days_30d ?? 0} <span className="text-xs font-bold text-ink-faint">天</span></div>
+              </div>
+              <div className="bg-white/90 px-3.5 py-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><UserRound className="h-3 w-3" /> 30 天任务</div>
+                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{formatNumber(u.tasks_30d)}</div>
+              </div>
+              <div className="bg-white/90 px-3.5 py-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><MonitorSmartphone className="h-3 w-3" /> 客户端</div>
+                <div className="mt-1 truncate text-xs font-bold text-ink-soft">{u.last_client_version ?? "-"}</div>
+              </div>
+            </div>
+
+            <div className="relative mt-4 flex flex-wrap items-center gap-3 text-[11px] text-ink-muted">
+              {u.last_client_type && <ClientTypeBadge type={u.last_client_type} />}
+              {u.last_os && <Badge variant="outline">{u.last_os}</Badge>}
+              <span className="inline-flex items-center gap-1">
+                <span className={`h-1.5 w-1.5 rounded-full ${u.last_active_at ? "bg-emerald-500" : "bg-ink-faint"}`} />
+                {u.last_active_at ? `${relativeTime(u.last_active_at)}活跃` : "暂无活跃"}
+              </span>
+              <span className="ml-auto">注册于 {formatDate(u.created_at)}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {!items.length && (
+        <div className="rounded-[32px] border border-dashed border-black/10 bg-white/50 py-16 text-center text-sm text-ink-muted">没有匹配的用户</div>
+      )}
+      <p className="text-[11px] leading-relaxed text-ink-muted">
+        只读模式：账号注册与删除由 Multica 上游流程处理，控制台不提供用户修改操作。
+      </p>
     </div>
   );
 }

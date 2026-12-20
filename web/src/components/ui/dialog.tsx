@@ -22,22 +22,22 @@ export function Dialog({ open, onOpenChange, title, description, children, class
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]" onClick={() => onOpenChange(false)} />
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-ink/45 backdrop-blur-md animate-fade-in" onClick={() => onOpenChange(false)} />
       <div
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-10 w-full max-w-md animate-fade-in rounded-xl border bg-card p-5 shadow-xl",
+          "relative z-10 w-full max-w-md animate-fade-up rounded-[28px] border border-white/60 bg-white p-6 shadow-lift",
           className,
         )}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-base font-semibold">{title}</h2>
-            {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em]">{title}</h2>
+            {description && <p className="text-xs leading-relaxed text-ink-muted">{description}</p>}
           </div>
-          <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} aria-label="关闭">
+          <Button variant="ghost" size="icon-sm" onClick={() => onOpenChange(false)} aria-label="关闭">
             <X className="h-4 w-4" />
           </Button>
         </div>

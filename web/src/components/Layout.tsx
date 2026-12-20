@@ -1,17 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   Activity,
   Bot,
+  ChevronDown,
   FolderKanban,
+  KeyRound,
   LayoutDashboard,
   LogOut,
-  Menu,
   Server,
   Sparkles,
   Users,
-  X,
-  KeyRound,
 } from "lucide-react";
 import { useAuth } from "@/auth";
 import { apiGet, apiPost } from "@/lib/api";
@@ -21,8 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
 
 const navItems = [
-  { to: "/", label: "数据概览", icon: LayoutDashboard, end: true },
-  { to: "/usage", label: "用量分析", icon: Activity },
+  { to: "/", label: "概览", icon: LayoutDashboard, end: true },
+  { to: "/usage", label: "用量", icon: Activity },
   { to: "/workspaces", label: "工作区", icon: FolderKanban },
   { to: "/users", label: "用户", icon: Users },
   { to: "/agents", label: "Agent", icon: Bot },
@@ -30,29 +29,53 @@ const navItems = [
   { to: "/runtimes", label: "运行时", icon: Server },
 ];
 
-function Brand() {
+function NavLinks({ mobile = false }: { mobile?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5 px-2">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 text-sm font-bold text-white shadow-lg shadow-indigo-900/30">
-        M
-      </div>
-      <div className="leading-tight">
-        <div className="text-sm font-semibold text-white">Multica Console</div>
-        <div className="text-[11px] text-sidebar-muted">只读管理控制台</div>
-      </div>
-    </div>
+    <>
+      {navItems.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          className={({ isActive }) =>
+            cn(
+              "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200",
+              mobile
+                ? isActive
+                  ? "bg-ink text-white shadow-sm"
+                  : "text-ink-muted hover:bg-black/[0.05] hover:text-ink"
+                : isActive
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-white/55 hover:bg-white/[0.07] hover:text-white",
+            )
+          }
+        >
+          <item.icon className="h-3.5 w-3.5" />
+          {item.label}
+        </NavLink>
+      ))}
+    </>
   );
 }
 
 export default function Layout() {
   const { user, setUser } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [pwdError, setPwdError] = useState("");
   const [pwdOk, setPwdOk] = useState("");
   const [pwdBusy, setPwdBusy] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, []);
 
   const logout = async () => {
     try {
@@ -84,89 +107,94 @@ export default function Layout() {
     }
   };
 
-  const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-3">
-        <Brand />
-        <button className="text-sidebar-muted md:hidden" onClick={() => setMobileOpen(false)}>
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      <nav className="flex-1 space-y-1 px-3 py-3">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-white shadow-sm"
-                  : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )
-            }
-          >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="border-t border-white/10 p-3">
-        <div className="mb-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-white">
-            {(user?.username ?? "A").slice(0, 1).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-medium text-sidebar-foreground">{user?.username}</div>
-            <div className="text-[10px] text-sidebar-muted">只读模式 · 管理员</div>
-          </div>
-        </div>
-        <div className="flex gap-1">
-          <button
-            onClick={() => {
-              setPwdOpen(true);
-              setPwdError("");
-              setPwdOk("");
-            }}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-          >
-            <KeyRound className="h-3.5 w-3.5" /> 修改密码
-          </button>
-          <button
-            onClick={logout}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-          >
-            <LogOut className="h-3.5 w-3.5" /> 退出
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="flex h-full min-h-screen">
-      <aside className="hidden w-60 shrink-0 bg-sidebar md:block">{sidebar}</aside>
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 h-full w-60 bg-sidebar">{sidebar}</aside>
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
-            <Menu className="h-5 w-5" />
-          </Button>
-          <span className="text-sm font-semibold">Multica Console</span>
-        </header>
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1440px]">
-            <Outlet />
-          </div>
-        </main>
+    <div className="relative min-h-screen overflow-x-clip">
+      {/* Ambient background */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -left-40 -top-48 h-[560px] w-[560px] rounded-full bg-brand-400/20 blur-[130px]" />
+        <div className="absolute -right-32 top-10 h-[520px] w-[520px] rounded-full bg-teal-300/25 blur-[130px]" />
+        <div className="absolute bottom-[-240px] left-1/3 h-[560px] w-[560px] rounded-full bg-amber-200/30 blur-[140px]" />
+        <div className="grain absolute inset-0 opacity-60" />
       </div>
+
+      <header className="sticky top-0 z-50 px-3 pt-3 md:px-6 md:pt-5">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 rounded-full bg-ink/95 px-3 text-white shadow-[0_18px_50px_-20px_rgba(17,19,24,0.75)] backdrop-blur-xl md:px-4">
+          <NavLink to="/" className="flex items-center gap-2.5 pl-1">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-gradient-to-br from-acid via-mint to-brand-400 font-display text-sm font-extrabold text-ink shadow-inner">
+              M
+            </div>
+            <div className="leading-none">
+              <div className="font-display text-[13px] font-bold tracking-[-0.02em] text-white">Multica</div>
+              <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                Console <span className="h-1 w-1 rounded-full bg-acid" />
+              </div>
+            </div>
+          </NavLink>
+
+          <nav className="hidden items-center gap-0.5 rounded-full bg-white/[0.055] p-1 md:flex">
+            <NavLinks />
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-semibold text-white/55 lg:inline-flex">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </span>
+              只读模式
+            </span>
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                className="flex items-center gap-1.5 rounded-full bg-white/[0.07] py-1 pl-1 pr-2.5 text-xs font-semibold text-white/85 transition hover:bg-white/[0.13]"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-mint text-[11px] font-bold text-ink">
+                  {(user?.username ?? "A").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="hidden max-w-[90px] truncate sm:inline">{user?.username}</span>
+                <ChevronDown className={cn("h-3.5 w-3.5 text-white/45 transition-transform", menuOpen && "rotate-180")} />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 top-12 w-60 animate-fade-up rounded-[24px] border border-black/5 bg-white p-2 text-ink shadow-lift">
+                  <div className="px-3 py-2.5">
+                    <div className="text-sm font-bold">{user?.username}</div>
+                    <div className="mt-0.5 text-[11px] text-ink-muted">只读控制台 · 管理员</div>
+                  </div>
+                  <div className="my-1 h-px bg-black/[0.06]" />
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setPwdOpen(true);
+                      setPwdError("");
+                      setPwdOk("");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-black/[0.04]"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-ink-muted" /> 修改密码
+                  </button>
+                  <button
+                    onClick={logout}
+                    className="flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> 退出登录
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile nav */}
+        <nav className="hide-scrollbar mx-auto mt-2.5 flex max-w-[1440px] items-center gap-1 overflow-x-auto rounded-full border border-black/[0.06] bg-white/80 p-1 shadow-soft backdrop-blur-xl md:hidden">
+          <NavLinks mobile />
+        </nav>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-7 md:px-6 md:pt-9 lg:px-8">
+        <Outlet />
+      </main>
+
       <Dialog
         open={pwdOpen}
         onOpenChange={setPwdOpen}
@@ -175,20 +203,20 @@ export default function Layout() {
       >
         <form onSubmit={changePassword} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">当前密码</label>
+            <label className="text-xs font-semibold text-ink-soft">当前密码</label>
             <Input type="password" value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">新密码（至少 8 位）</label>
+            <label className="text-xs font-semibold text-ink-soft">新密码（至少 8 位）</label>
             <Input type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required minLength={8} />
           </div>
-          {pwdError && <p className="text-xs text-destructive">{pwdError}</p>}
-          {pwdOk && <p className="text-xs text-emerald-600">{pwdOk}</p>}
-          <div className="flex justify-end gap-2">
+          {pwdError && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">{pwdError}</p>}
+          {pwdOk && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{pwdOk}</p>}
+          <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setPwdOpen(false)}>
               取消
             </Button>
-            <Button type="submit" disabled={pwdBusy}>
+            <Button type="submit" variant="brand" disabled={pwdBusy}>
               {pwdBusy ? "保存中..." : "保存"}
             </Button>
           </div>
