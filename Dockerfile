@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+
+FROM node:22-alpine AS web-build
+WORKDIR /web
+ARG NPM_REGISTRY=https://registry.npmjs.org
+COPY web/package.json web/package-lock.json* ./
+RUN npm config set registry "$NPM_REGISTRY" && npm install --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
+FROM golang:1.22-alpine AS server-build
+WORKDIR /src
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOPROXY="$GOPROXY"
+COPY server/go.mod server/go.sum* ./
+RUN go mod download
+COPY server/ ./
+COPY --from=web-build /web/dist ./webdist
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/multica-console .
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 10001 app
+COPY --from=server-build /out/multica-console /usr/local/bin/multica-console
+USER app
+EXPOSE 8092
+ENTRYPOINT ["/usr/local/bin/multica-console"]

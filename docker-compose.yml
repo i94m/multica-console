@@ -1,0 +1,34 @@
+name: multica-console
+
+services:
+  console:
+    build:
+      context: .
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+    image: multica-console:latest
+    container_name: multica-console
+    restart: unless-stopped
+    environment:
+      PORT: "8092"
+      DATABASE_URL: ${APP_DATABASE_URL}
+      READONLY_DATABASE_URL: ${READONLY_DATABASE_URL}
+      INITIAL_ADMIN_USER: ${INITIAL_ADMIN_USER:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      MULTICA_VERSION: ${MULTICA_VERSION:-v0.17.0}
+    ports:
+      - "127.0.0.1:8092:8092"
+    networks:
+      - multica_default
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8092/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  multica_default:
+    external: true

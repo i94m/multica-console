@@ -1,0 +1,241 @@
+package main
+
+import (
+	"net/http"
+	"time"
+)
+
+func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	days := parseDays(r)
+
+	var counts struct {
+		Users          int `json:"users"`
+		Workspaces     int `json:"workspaces"`
+		Agents         int `json:"agents"`
+		ArchivedAgents int `json:"archived_agents"`
+		Skills         int `json:"skills"`
+		Issues         int `json:"issues"`
+		Projects       int `json:"projects"`
+		RuntimesOnline int `json:"runtimes_online"`
+		RuntimesTotal  int `json:"runtimes_total"`
+	}
+	err := s.roDB.QueryRow(ctx, `
+SELECT
+  (SELECT count(*) FROM console_ro.users WHERE deleted_at IS NULL)::int,
+  (SELECT count(*) FROM console_ro.workspaces)::int,
+  (SELECT count(*) FROM console_ro.agents WHERE archived_at IS NULL)::int,
+  (SELECT count(*) FROM console_ro.agents WHERE archived_at IS NOT NULL)::int,
+  (SELECT count(*) FROM console_ro.skills)::int,
+  (SELECT count(*) FROM console_ro.issues)::int,
+  (SELECT count(*) FROM console_ro.projects WHERE archived_at IS NULL)::int,
+  (SELECT count(*) FROM console_ro.runtimes WHERE status = 'online')::int,
+  (SELECT count(*) FROM console_ro.runtimes)::int`).Scan(
+		&counts.Users, &counts.Workspaces, &counts.Agents, &counts.ArchivedAgents,
+		&counts.Skills, &counts.Issues, &counts.Projects, &counts.RuntimesOnline, &counts.RuntimesTotal)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "加载统计失败")
+		return
+	}
+
+	tasksStats := func(d int) map[string]any {
+		var total, completed, failed, cancelled, active int
+		_ = s.roDB.QueryRow(ctx, `
+SELECT count(*)::int,
+ count(*) FILTER (WHERE status = 'completed')::int,
+ count(*) FILTER (WHERE status = 'failed')::int,
+ count(*) FILTER (WHERE status = 'cancelled')::int,
+ count(*) FILTER (WHERE status IN ('queued','dispatched','running','waiting_local_directory','deferred'))::int
+FROM console_ro.tasks WHERE created_at >= now() - make_interval(days => $1)`, d).Scan(&total, &completed, &failed, &cancelled, &active)
+		rate := 0.0
+		denom := completed + failed + cancelled
+		if denom > 0 {
+			rate = float64(completed) / float64(denom)
+		}
+		return map[string]any{
+			"days": d, "total": total, "completed": completed, "failed": failed,
+			"cancelled": cancelled, "active": active, "success_rate": rate,
+		}
+	}
+
+	var active7, active30 int
+	_ = s.roDB.QueryRow(ctx, `
+SELECT
+ (SELECT count(DISTINCT user_id) FROM console_ro.client_usage_daily WHERE activity_date >= current_date - 6)::int,
+ (SELECT count(DISTINCT user_id) FROM console_ro.client_usage_daily WHERE activity_date >= current_date - 29)::int`).Scan(&active7, &active30)
+
+	f := usageFilter{Days: days}
+	models, err := usageByModel(ctx, s.roDB, f)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "加载用量失败")
+		return
+	}
+	usageTotals := totalsFromModels(models)
+	byWorkspace, _ := usageByWorkspace(ctx, s.roDB, f)
+	daily, err := usageDaily(ctx, s.roDB, f)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "加载趋势失败")
+		return
+	}
+
+	// Daily task stats and active users for the trend chart.
+	taskByDay := map[string][4]int{}
+	if rows, err := s.roDB.Query(ctx, `
+SELECT (created_at AT TIME ZONE 'UTC')::date::text,
+ count(*)::int,
+ count(*) FILTER (WHERE status = 'completed')::int,
+ count(*) FILTER (WHERE status = 'failed')::int,
+ count(*) FILTER (WHERE status = 'cancelled')::int
+FROM console_ro.tasks WHERE created_at >= now() - make_interval(days => $1)
+GROUP BY 1`, days); err == nil {
+		for rows.Next() {
+			var d string
+			var total, completed, failed, cancelled int
+			if err := rows.Scan(&d, &total, &completed, &failed, &cancelled); err == nil {
+				taskByDay[d] = [4]int{total, completed, failed, cancelled}
+			}
+		}
+		rows.Close()
+	}
+	activeByDay := map[string]int{}
+	if rows, err := s.roDB.Query(ctx, `
+SELECT activity_date::text, count(DISTINCT user_id)::int
+FROM console_ro.client_usage_daily WHERE activity_date >= current_date - ($1::int - 1)
+GROUP BY 1`, days); err == nil {
+		for rows.Next() {
+			var d string
+			var n int
+			if err := rows.Scan(&d, &n); err == nil {
+				activeByDay[d] = n
+			}
+		}
+		rows.Close()
+	}
+
+	trend := make([]map[string]any, 0, len(daily))
+	for _, p := range daily {
+		t := taskByDay[p.Date]
+		trend = append(trend, map[string]any{
+			"date":          p.Date,
+			"input_tokens":  p.InputTokens,
+			"output_tokens": p.OutputTokens,
+			"total_tokens":  p.TotalTokens,
+			"cost_usd":      p.CostUSD,
+			"tasks_total":   t[0],
+			"tasks_completed": t[1],
+			"tasks_failed":    t[2],
+			"tasks_cancelled": t[3],
+			"active_users":    activeByDay[p.Date],
+		})
+	}
+
+	topAgents := make([]map[string]any, 0)
+	if rows, err := s.roDB.Query(ctx, `
+SELECT a.id::text, a.name, a.workspace_name,
+ COALESCE(t.total,0)::int, COALESCE(t.completed,0)::int, COALESCE(t.failed,0)::int, COALESCE(t.cancelled,0)::int,
+ COALESCE(u.tokens,0)::bigint
+FROM console_ro.agents a
+LEFT JOIN (
+ SELECT agent_id, count(*)::int total,
+  count(*) FILTER (WHERE status='completed')::int completed,
+  count(*) FILTER (WHERE status='failed')::int failed,
+  count(*) FILTER (WHERE status='cancelled')::int cancelled
+ FROM console_ro.tasks WHERE created_at >= now() - make_interval(days => $1)
+ GROUP BY agent_id
+) t ON t.agent_id = a.id
+LEFT JOIN (
+ SELECT agent_id, sum(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens)::bigint tokens
+ FROM console_ro.usage_hourly WHERE bucket_hour >= now() - make_interval(days => $1)
+ GROUP BY agent_id
+) u ON u.agent_id = a.id
+WHERE a.archived_at IS NULL
+ORDER BY COALESCE(u.tokens,0) DESC, COALESCE(t.total,0) DESC
+LIMIT 8`, days); err == nil {
+		for rows.Next() {
+			var id, name, ws string
+			var total, completed, failed, cancelled int
+			var tokens int64
+			if err := rows.Scan(&id, &name, &ws, &total, &completed, &failed, &cancelled, &tokens); err == nil {
+				rate := 0.0
+				denom := completed + failed + cancelled
+				if denom > 0 {
+					rate = float64(completed) / float64(denom)
+				}
+				topAgents = append(topAgents, map[string]any{
+					"id": id, "name": name, "workspace_name": ws,
+					"tasks": total, "completed": completed, "failed": failed, "cancelled": cancelled,
+					"success_rate": rate, "tokens": tokens,
+				})
+			}
+		}
+		rows.Close()
+	}
+
+	failures := make([]map[string]any, 0)
+	if rows, err := s.roDB.Query(ctx, `
+SELECT COALESCE(NULLIF(failure_reason, ''), '未知原因') AS reason, count(*)::int
+FROM console_ro.tasks
+WHERE status = 'failed' AND created_at >= now() - make_interval(days => $1)
+GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, days); err == nil {
+		for rows.Next() {
+			var reason string
+			var count int
+			if err := rows.Scan(&reason, &count); err == nil {
+				failures = append(failures, map[string]any{"reason": reason, "count": count})
+			}
+		}
+		rows.Close()
+	}
+
+	runtimeStatus := make([]map[string]any, 0)
+	if rows, err := s.roDB.Query(ctx, `SELECT status, count(*)::int FROM console_ro.runtimes GROUP BY 1 ORDER BY 2 DESC`); err == nil {
+		for rows.Next() {
+			var status string
+			var count int
+			if err := rows.Scan(&status, &count); err == nil {
+				runtimeStatus = append(runtimeStatus, map[string]any{"status": status, "count": count})
+			}
+		}
+		rows.Close()
+	}
+
+	var rollup map[string]any = map[string]any{}
+	var watermark, lastFinished *time.Time
+	var lastRows int
+	var lastError *string
+	if err := s.roDB.QueryRow(ctx, `
+SELECT watermark_at, last_run_finished_at, last_run_rows, last_error
+FROM console_ro.rollup_state ORDER BY id LIMIT 1`).Scan(&watermark, &lastFinished, &lastRows, &lastError); err == nil {
+	rollup = map[string]any{
+		"watermark_at":         watermark,
+		"last_run_finished_at": lastFinished,
+		"last_run_rows":        lastRows,
+		"last_error":           lastError,
+	}
+}
+
+	var dbSize int64
+	_ = s.roDB.QueryRow(ctx, `SELECT pg_database_size(current_database())::bigint`).Scan(&dbSize)
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"generated_at":    time.Now().UTC(),
+		"days":            days,
+		"counts":          counts,
+		"tasks":           tasksStats(days),
+		"tasks_7d":        tasksStats(7),
+		"active_users":    map[string]any{"7d": active7, "30d": active30},
+		"usage_totals":    usageTotals,
+		"trend":           trend,
+		"workspace_share": byWorkspace,
+		"model_share":     models,
+		"top_agents":      topAgents,
+		"failures":        failures,
+		"runtime_status":  runtimeStatus,
+		"rollup":          rollup,
+		"system": map[string]any{
+			"version":       s.version,
+			"db_size_bytes": dbSize,
+			"server_time":   time.Now().UTC(),
+		},
+	})
+}
