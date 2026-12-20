@@ -65,7 +65,7 @@ export default function WorkspacesPage() {
                       <p className="mt-1.5 text-xs text-ink-faint">暂无描述</p>
                     )}
                   </div>
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-ink shadow-sm transition-transform duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-ink shadow-sm transition-transform duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
                     <ArrowUpRight className="h-4 w-4" />
                   </div>
                 </div>

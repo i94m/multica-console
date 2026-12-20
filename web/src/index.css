@@ -4,6 +4,50 @@
 
 @layer base {
   :root {
+    /* ---- Design tokens (light mode only) ---- */
+    --canvas: #F4F4EF;
+    --surface: #FFFFFF;
+    --surface-subtle: rgba(17, 19, 24, 0.03);
+    --surface-hover: rgba(17, 19, 24, 0.045);
+    --line: rgba(17, 19, 24, 0.08);
+    --line-strong: rgba(17, 19, 24, 0.12);
+
+    --ink: #111318;
+    --ink-soft: #2F323B;
+    --ink-muted: #666976;
+    --ink-faint: #8F919D;
+
+    --brand-50: #EEF0FF;
+    --brand-100: #E0E3FF;
+    --brand-200: #C7CCFF;
+    --brand-400: #7F86FF;
+    --brand-500: #5B5BF5;
+    --brand-600: #4A45E0;
+    --brand-700: #3D37BD;
+
+    --positive: #047857;
+    --positive-bg: #ECFDF5;
+    --positive-line: rgba(4, 120, 87, 0.16);
+    --warning: #B45309;
+    --warning-bg: #FFFBEB;
+    --danger: #B91C1C;
+    --danger-bg: #FEF2F2;
+
+    --surface-brand: linear-gradient(135deg, #EEF0FF 0%, #FFFFFF 46%, #F0FBF7 100%);
+    --surface-brand-border: rgba(91, 91, 245, 0.14);
+
+    --chart-grid: rgba(17, 19, 24, 0.06);
+    --chart-axis: #8F919D;
+    --chart-line: #5B5BF5;
+    --chart-line-2: #14B8A6;
+    --chart-line-3: #F59E0B;
+    --chart-fill: linear-gradient(180deg, rgba(91, 91, 245, 0.28) 0%, rgba(20, 184, 166, 0.08) 60%, rgba(20, 184, 166, 0) 100%);
+
+    --shadow-soft: 0 1px 2px rgba(17, 19, 24, 0.04), 0 12px 32px -16px rgba(17, 19, 24, 0.14);
+    --shadow-lift: 0 2px 4px rgba(17, 19, 24, 0.04), 0 24px 48px -24px rgba(17, 19, 24, 0.18);
+    --shadow-nav: 0 14px 44px -24px rgba(17, 19, 24, 0.24);
+
+    /* ---- shadcn-style semantic tokens ---- */
     --background: 60 14% 94%;
     --foreground: 225 15% 8%;
     --card: 0 0% 100%;
@@ -69,12 +113,7 @@
     text-wrap: balance;
   }
   .glass {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  }
-  .dark-glass {
-    background: rgba(17, 19, 24, 0.88);
+    background: rgba(255, 255, 255, 0.86);
     backdrop-filter: blur(20px) saturate(1.4);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
   }
@@ -82,11 +121,34 @@
     background-image: radial-gradient(rgba(17, 19, 24, 0.055) 0.6px, transparent 0.6px);
     background-size: 14px 14px;
   }
+  .login-dots {
+    background-image: radial-gradient(circle, rgba(91, 91, 245, 0.55) 1px, transparent 1px);
+    background-size: 24px 24px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
+  }
+  .text-gradient-brand {
+    background: linear-gradient(90deg, #4A45E0, #14B8A6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
   .hide-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

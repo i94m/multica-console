@@ -42,11 +42,11 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
               "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200",
               mobile
                 ? isActive
-                  ? "bg-ink text-white shadow-sm"
-                  : "text-ink-muted hover:bg-black/[0.05] hover:text-ink"
+                  ? "bg-white text-ink shadow-sm ring-1 ring-black/[0.04]"
+                  : "text-ink-muted hover:bg-black/[0.04] hover:text-ink"
                 : isActive
                   ? "bg-white text-ink shadow-sm"
-                  : "text-white/55 hover:bg-white/[0.07] hover:text-white",
+                  : "text-ink-muted hover:bg-black/[0.04] hover:text-ink",
             )
           }
         >
@@ -118,25 +118,25 @@ export default function Layout() {
       </div>
 
       <header className="sticky top-0 z-50 px-3 pt-3 md:px-6 md:pt-5">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 rounded-full bg-ink/95 px-3 text-white shadow-[0_18px_50px_-20px_rgba(17,19,24,0.75)] backdrop-blur-xl md:px-4">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 rounded-full border border-white/85 bg-white/[0.86] px-3 text-ink shadow-nav backdrop-blur-xl md:px-4">
           <NavLink to="/" className="flex items-center gap-2.5 pl-1">
             <div className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-gradient-to-br from-acid via-mint to-brand-400 font-display text-sm font-extrabold text-ink shadow-inner">
               M
             </div>
             <div className="leading-none">
-              <div className="font-display text-[13px] font-bold tracking-[-0.02em] text-white">Multica</div>
-              <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/40">
-                Console <span className="h-1 w-1 rounded-full bg-acid" />
+              <div className="font-display text-[13px] font-bold tracking-[-0.02em] text-ink">Multica</div>
+              <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+                Console <span className="h-1 w-1 rounded-full bg-brand-500" />
               </div>
             </div>
           </NavLink>
 
-          <nav className="hidden items-center gap-0.5 rounded-full bg-white/[0.055] p-1 md:flex">
+          <nav className="hidden items-center gap-0.5 rounded-full bg-black/[0.045] p-1 md:flex">
             <NavLinks />
           </nav>
 
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-semibold text-white/55 lg:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-[rgba(4,120,87,0.16)] bg-[#ECFDF5] px-2.5 py-1 text-[10px] font-semibold text-[#047857] lg:inline-flex">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -146,13 +146,13 @@ export default function Layout() {
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 rounded-full bg-white/[0.07] py-1 pl-1 pr-2.5 text-xs font-semibold text-white/85 transition hover:bg-white/[0.13]"
+                className="flex items-center gap-1.5 rounded-full bg-black/[0.04] py-1 pl-1 pr-2.5 text-xs font-semibold text-ink-soft transition hover:bg-black/[0.07]"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-mint text-[11px] font-bold text-ink">
                   {(user?.username ?? "A").slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden max-w-[90px] truncate sm:inline">{user?.username}</span>
-                <ChevronDown className={cn("h-3.5 w-3.5 text-white/45 transition-transform", menuOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-3.5 w-3.5 text-ink-faint transition-transform", menuOpen && "rotate-180")} />
               </button>
 
               {menuOpen && (

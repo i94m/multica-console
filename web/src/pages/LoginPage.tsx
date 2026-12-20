@@ -1,9 +1,37 @@
 import { useState } from "react";
-import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, Sparkles, User } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
 import { apiPost } from "@/lib/api";
 import type { AdminUser } from "@/auth";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
+  return (
+    <div
+      className={
+        size === "sm"
+          ? "flex h-9 w-9 items-center justify-center rounded-[12px] font-display text-[16px] font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(91,91,245,0.55)]"
+          : "flex h-10 w-10 items-center justify-center rounded-[13px] font-display text-lg font-extrabold text-ink shadow-[0_6px_16px_-8px_rgba(91,91,245,0.55)]"
+      }
+      style={{ background: "linear-gradient(135deg, #D7F26D 0%, #7DE3C3 48%, #7F86FF 100%)" }}
+    >
+      M
+    </div>
+  );
+}
+
+function BrandLockup({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <BrandMark size={compact ? "sm" : "md"} />
+      <div>
+        <div className={compact ? "font-display text-sm font-extrabold tracking-[-0.02em] text-ink" : "font-display text-[15px] font-extrabold tracking-[-0.02em] text-ink"}>
+          Multica Console
+        </div>
+        <div className="mt-[3px] text-[10px] font-bold uppercase tracking-[0.18em] text-ink-faint">multica.i94m.com</div>
+      </div>
+    </div>
+  );
+}
 
 export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
   const [username, setUsername] = useState("");
@@ -28,150 +56,246 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-40 -top-40 h-[600px] w-[600px] rounded-full bg-brand-400/25 blur-[140px]" />
-        <div className="absolute -right-40 bottom-[-160px] h-[620px] w-[620px] rounded-full bg-teal-300/30 blur-[140px]" />
-        <div className="absolute left-1/2 top-1/3 h-[380px] w-[380px] rounded-full bg-amber-200/40 blur-[120px]" />
-        <div className="grain absolute inset-0 opacity-60" />
+      {/* Unified light background */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute inset-0"
+          style={{ background: "linear-gradient(135deg, rgba(91,91,245,0.13) 0%, #F4F4EF 46%, rgba(20,184,166,0.10) 100%)" }}
+        />
+        <div className="login-dots absolute inset-0 opacity-50" />
+        <div className="absolute -left-[90px] top-[18%] h-[320px] w-[320px] rounded-full bg-[rgba(91,91,245,0.16)] blur-[70px] motion-safe:animate-aurora-a" />
+        <div className="absolute -right-[70px] bottom-[8%] h-[360px] w-[360px] rounded-full bg-[rgba(20,184,166,0.14)] blur-[80px] motion-safe:animate-aurora-b" />
+        <div className="grain absolute inset-0 opacity-50" />
       </div>
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-[1360px] items-center p-4 md:p-8">
-        <div className="grid w-full gap-4 lg:grid-cols-[1.08fr_0.92fr] lg:gap-6">
-          {/* Showcase panel */}
-          <div className="relative hidden min-h-[680px] flex-col justify-between overflow-hidden rounded-[36px] bg-ink p-10 text-white shadow-[0_40px_100px_-40px_rgba(17,19,24,0.8)] lg:flex">
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -right-24 -top-24 h-96 w-96 animate-float rounded-full bg-brand-500/40 blur-[90px]" />
-              <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-teal-400/25 blur-[100px]" />
-              <div className="absolute right-10 top-1/3 h-40 w-40 rounded-full border border-white/10" />
-              <div className="absolute right-16 top-[38%] h-64 w-64 rounded-full border border-white/[0.06]" />
-              <div className="grain absolute inset-0 opacity-30" />
-            </div>
+      <div className="relative z-10 grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        {/* Left brand aside (desktop only) */}
+        <aside className="relative hidden flex-col justify-between px-14 pb-10 pt-11 lg:flex">
+          <div className="flex items-center gap-3">
+            <BrandLockup />
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[rgba(4,120,87,0.18)] bg-[rgba(236,253,245,0.85)] px-3 py-[6px] text-[10px] font-bold tracking-[0.08em] text-[#047857]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_0_3px_rgba(16,185,129,0.16)]" />
+              只读控制台
+            </span>
+          </div>
 
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-acid via-mint to-brand-400 font-display text-lg font-extrabold text-ink">
-                  M
-                </div>
-                <div>
-                  <div className="font-display text-sm font-bold">Multica Console</div>
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">multica.i94m.com</div>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/60 backdrop-blur">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Read Only
-              </span>
-            </div>
-
-            <div className="relative z-10">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-acid backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5" /> 独立只读管理控制台
-              </div>
-              <h1 className="max-w-[560px] font-display text-[46px] font-extrabold leading-[1.08] tracking-[-0.045em]">
-                看清每一次
+          <div className="flex flex-1 flex-col items-center justify-center gap-[26px] pb-3 pt-[22px] text-center">
+            <div>
+              <h2 className="font-display text-[34px] font-extrabold leading-[1.16] tracking-[-0.04em] text-ink">
+                看清每一次 <span className="text-gradient-brand">Token 流动</span>
                 <br />
-                <span className="bg-gradient-to-r from-acid via-mint to-skyx bg-clip-text text-transparent">Token 流动</span>
-                <br />与 Agent 运行。
-              </h1>
-              <p className="mt-5 max-w-[440px] text-sm leading-relaxed text-white/55">
-                跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态，只读访问，不干扰 Multica 主站。
+                与 Agent 运行
+              </h2>
+              <p className="mx-auto mt-3 max-w-[430px] text-[13.5px] leading-[1.75] text-ink-muted">
+                跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。只读访问，不干扰 Multica 主站。
               </p>
             </div>
 
-            <div className="relative z-10 grid grid-cols-3 gap-3">
-              {[
-                { label: "累计 Token", value: "162 亿+", hint: "近 30 天", tone: "from-brand-500/25" },
-                { label: "活跃 Agent", value: "35", hint: "2 个工作区", tone: "from-teal-400/20" },
-                { label: "Runtime 在线", value: "18/42", hint: "实时心跳", tone: "from-amber-300/20" },
-              ].map((s) => (
+            {/* Light workspace visual card */}
+            <div className="relative w-full max-w-[412px]">
+              <div
+                className="absolute -inset-[22px] rounded-[44px] blur-[26px]"
+                style={{
+                  background:
+                    "radial-gradient(50% 50% at 20% 16%, rgba(91,91,245,0.18), transparent 70%), radial-gradient(45% 45% at 84% 82%, rgba(20,184,166,0.16), transparent 70%)",
+                }}
+              />
+              <div
+                className="relative rounded-[26px] p-[1.5px] shadow-soft"
+                style={{ background: "linear-gradient(140deg, rgba(91,91,245,0.34), rgba(17,19,24,0.07) 38%, rgba(20,184,166,0.30))" }}
+              >
                 <div
-                  key={s.label}
-                  className={`rounded-3xl border border-white/10 bg-gradient-to-br ${s.tone} to-white/[0.03] p-4 backdrop-blur`}
+                  className="relative overflow-hidden rounded-[24.5px] p-5 text-left"
+                  style={{ background: "linear-gradient(135deg, #ffffff 0%, #F8F8FF 52%, #F4FBF9 100%)" }}
                 >
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">{s.label}</div>
-                  <div className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em]">{s.value}</div>
-                  <div className="mt-0.5 text-[10px] text-white/40">{s.hint}</div>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div>
+                      <div className="text-[11px] text-ink-muted">数据概览</div>
+                      <div className="mt-[3px] text-[14px] font-bold text-ink">实例运行状态</div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(4,120,87,0.16)] bg-[#ECFDF5] px-[9px] py-1 text-[10px] font-bold text-[#047857]">
+                      <span className="h-[5px] w-[5px] rounded-full bg-[#10B981]" />
+                      运行正常
+                    </span>
+                  </div>
+
+                  <div className="relative mt-3.5 overflow-hidden">
+                    <svg viewBox="0 0 360 58" preserveAspectRatio="none" className="block h-[58px] w-full">
+                      <defs>
+                        <linearGradient id="loginLine" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stopColor="#5B5BF5" />
+                          <stop offset="60%" stopColor="#4F8FF7" />
+                          <stop offset="100%" stopColor="#14B8A6" />
+                        </linearGradient>
+                        <linearGradient id="loginArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#5B5BF5" stopOpacity="0.22" />
+                          <stop offset="65%" stopColor="#14B8A6" stopOpacity="0.06" />
+                          <stop offset="100%" stopColor="#14B8A6" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M0 42 C12 41 22 37 34 38 C46 39 54 43 66 40 C78 37 86 28 98 29 C110 30 118 34 130 31 C142 28 150 19 162 21 C174 23 182 27 194 24 C206 21 214 13 226 14 C238 15 246 19 258 16 C270 13 278 7 290 9 C302 11 310 13 322 10 C334 7 348 5 360 4 L360 58 L0 58 Z"
+                        fill="url(#loginArea)"
+                      />
+                      <path
+                        d="M0 42 C12 41 22 37 34 38 C46 39 54 43 66 40 C78 37 86 28 98 29 C110 30 118 34 130 31 C142 28 150 19 162 21 C174 23 182 27 194 24 C206 21 214 13 226 14 C238 15 246 19 258 16 C270 13 278 7 290 9 C302 11 310 13 322 10 C334 7 348 5 360 4"
+                        fill="none"
+                        stroke="url(#loginLine)"
+                        strokeWidth="5"
+                        strokeOpacity="0.16"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M0 42 C12 41 22 37 34 38 C46 39 54 43 66 40 C78 37 86 28 98 29 C110 30 118 34 130 31 C142 28 150 19 162 21 C174 23 182 27 194 24 C206 21 214 13 226 14 C238 15 246 19 258 16 C270 13 278 7 290 9 C302 11 310 13 322 10 C334 7 348 5 360 4"
+                        fill="none"
+                        stroke="url(#loginLine)"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent motion-safe:animate-sheen" />
+                    <span className="absolute right-[6px] top-[9px] h-2 w-2 rounded-full bg-brand-500 shadow-[0_0_0_3px_#fff,0_0_0_6px_rgba(91,91,245,0.14)]" />
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-ink-muted">
+                    <span>近 30 天 Token 用量</span>
+                    <b className="font-semibold tabular-nums text-ink-soft">162.4 亿</b>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-[11px] text-ink-muted">活跃 Agent</div>
+                      <div className="mt-0.5 bg-gradient-to-br from-brand-600 to-brand-500 bg-clip-text font-display text-[15px] font-extrabold tabular-nums text-transparent">35</div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-ink-muted">Runtime 在线</div>
+                      <div className="mt-0.5 font-display text-[15px] font-extrabold tabular-nums text-[#B45309]">18 / 42</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-[9px] border-t border-black/[0.06] pt-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">工作区</span>
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-brand-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        2 个 · 全部可读
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">近 30 天任务</span>
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F766E]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        5,193 次 · 成功率 96.4%
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              ))}
+              </div>
+              <div className="absolute -bottom-[18px] -right-4 flex items-center gap-1.5 rounded-xl border border-black/[0.07] bg-white/[0.86] px-[11px] py-[7px] text-[10px] text-ink-muted shadow-soft backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#14B8A6]" />
+                访问模式 <b className="font-bold text-ink-soft">只读</b>
+              </div>
             </div>
           </div>
 
-          {/* Login form */}
-          <div className="flex min-h-[620px] flex-col justify-center rounded-[36px] border border-white/70 bg-white/85 p-7 shadow-lift backdrop-blur-xl md:p-11">
-            <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-acid via-mint to-brand-400 font-display text-lg font-extrabold text-ink">
-                M
-              </div>
-              <div>
-                <div className="font-display text-sm font-bold">Multica Console</div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">multica.i94m.com</div>
-              </div>
-            </div>
+          <div className="text-[11px] text-ink-faint">© 2026 Multica Console. 独立管理控制台 · 仅只读访问。</div>
+        </aside>
 
-            <div className="mb-8">
-              <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-600">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> Welcome back
-              </div>
-              <h2 className="font-display text-[34px] font-extrabold leading-tight tracking-[-0.04em]">登录控制台</h2>
-              <p className="mt-2 text-sm text-ink-muted">使用独立管理员账号访问，与 Multica 用户登录分离。</p>
-            </div>
-
-            <form onSubmit={submit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-ink-soft">用户名</label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-                  <Input
-                    className="h-12 rounded-2xl pl-11 text-[15px]"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="admin"
-                    autoFocus
-                    required
-                  />
+        {/* Right login form */}
+        <main className="relative flex items-center justify-center px-6 py-8 sm:px-8">
+          <div className="relative w-full max-w-[392px]">
+            <div className="rounded-[29px] bg-gradient-to-b from-[rgba(91,91,245,0.42)] via-[rgba(17,19,24,0.07)] to-[rgba(17,19,24,0.04)] p-px shadow-lift">
+              <div className="rounded-[28px] bg-white/90 p-8 backdrop-blur-xl">
+                <div className="mb-8 flex items-center gap-3 lg:hidden">
+                  <BrandLockup compact />
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-ink-soft">密码</label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-                  <Input
-                    className="h-12 rounded-2xl pl-11 pr-11 text-[15px]"
-                    type={showPwd ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="输入管理员密码"
-                    required
-                  />
+                <div className="inline-flex items-center gap-[7px] text-[10px] font-extrabold uppercase tracking-[0.18em] text-brand-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                  Welcome back
+                </div>
+                <h1 className="mt-2.5 font-display text-[29px] font-extrabold leading-[1.15] tracking-[-0.04em] text-ink">欢迎回来</h1>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-ink-muted">
+                  使用独立管理员账号登录 Multica 控制台，与 Multica 用户登录分离。
+                </p>
+
+                <form onSubmit={submit} className="mt-6 space-y-4">
+                  <div className="space-y-[7px]">
+                    <label htmlFor="login-username" className="text-xs font-bold text-ink-soft">
+                      用户名
+                    </label>
+                    <div className="relative">
+                      <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+                      <Input
+                        id="login-username"
+                        className="h-[46px] rounded-[14px] border-black/10 pl-[42px] pr-4 text-sm focus-visible:border-brand-400 focus-visible:ring-4 focus-visible:ring-brand-500/10"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="请输入用户名"
+                        autoComplete="username"
+                        autoFocus
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-[7px]">
+                    <label htmlFor="login-password" className="text-xs font-bold text-ink-soft">
+                      密码
+                    </label>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+                      <Input
+                        id="login-password"
+                        className="h-[46px] rounded-[14px] border-black/10 pl-[42px] pr-11 text-sm focus-visible:border-brand-400 focus-visible:ring-4 focus-visible:ring-brand-500/10"
+                        type={showPwd ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="请输入管理员密码"
+                        autoComplete="current-password"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwd((v) => !v)}
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-faint transition hover:bg-black/[0.045] hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                        aria-label={showPwd ? "隐藏密码" : "显示密码"}
+                      >
+                        {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[rgba(185,28,28,0.14)] bg-[#FEF2F2] px-3 py-2.5 text-xs leading-relaxed text-[#B91C1C]"
+                    >
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span className="font-medium">{error}</span>
+                    </div>
+                  )}
+
                   <button
-                    type="button"
-                    onClick={() => setShowPwd((v) => !v)}
-                    className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-faint transition hover:bg-black/[0.04] hover:text-ink"
-                    aria-label={showPwd ? "隐藏密码" : "显示密码"}
+                    type="submit"
+                    disabled={busy}
+                    className="group mt-1 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-brand-500 to-brand-600 text-[14.5px] font-bold tracking-[-0.01em] text-white shadow-[0_12px_26px_-12px_rgba(91,91,245,0.75),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white active:scale-[0.99] disabled:pointer-events-none disabled:opacity-45"
                   >
-                    {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {busy ? "登录中..." : "进入控制台"}
+                    {!busy && <ArrowRight className="h-[17px] w-[17px] transition-transform group-hover:translate-x-0.5" />}
                   </button>
+                </form>
+
+                <div className="mt-[22px] border-t border-black/[0.06] pt-4 text-center">
+                  <div className="text-[11.5px] text-ink-muted">忘记密码或登录遇到问题？请联系系统管理员</div>
+                  <div className="mt-[9px] flex items-start justify-center gap-[7px] text-[11px] leading-[1.55] text-ink-faint">
+                    <ShieldCheck className="mt-px h-[13px] w-[13px] shrink-0 text-[#059669]" />
+                    <span>只读访问：不修改 Multica 任何数据；会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。</span>
+                  </div>
                 </div>
               </div>
-
-              {error && (
-                <div className="rounded-2xl border border-red-100 bg-red-50/70 px-4 py-3 text-xs font-medium text-red-600">
-                  {error}
-                </div>
-              )}
-
-              <Button type="submit" size="lg" className="mt-2 h-12 w-full text-[15px]" disabled={busy}>
-                {busy ? "登录中..." : "进入控制台"}
-                {!busy && <ArrowRight className="h-4 w-4" />}
-              </Button>
-            </form>
-
-            <div className="mt-8 flex items-start gap-2.5 rounded-2xl bg-black/[0.03] p-4 text-[11px] leading-relaxed text-ink-muted">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>只读访问：不修改 Multica 任何数据；会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。</span>
             </div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

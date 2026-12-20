@@ -71,7 +71,7 @@ export default function UsersPage() {
                   </div>
                 </div>
               </div>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
                 <ArrowUpRight className="h-4 w-4" />
               </div>
             </div>

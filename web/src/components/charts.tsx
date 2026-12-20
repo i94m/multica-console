@@ -16,23 +16,15 @@ export function ChartTooltip({
   payload,
   label,
   formatter,
-  dark = false,
 }: {
   active?: boolean;
   payload?: any[];
   label?: any;
   formatter?: (value: any, name: string) => string;
-  dark?: boolean;
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div
-      className={
-        dark
-          ? "min-w-[160px] rounded-2xl border border-white/10 bg-white/95 px-3.5 py-3 text-xs text-ink shadow-lift"
-          : "min-w-[160px] rounded-2xl border border-black/[0.06] bg-white/95 px-3.5 py-3 text-xs text-ink shadow-lift backdrop-blur"
-      }
-    >
+    <div className="min-w-[160px] rounded-2xl border border-black/[0.06] bg-white/95 px-3.5 py-3 text-xs text-ink shadow-lift backdrop-blur">
       {label !== undefined && <div className="mb-2 text-[11px] font-bold text-ink">{label}</div>}
       <div className="space-y-1.5">
         {payload.map((entry, i) => (

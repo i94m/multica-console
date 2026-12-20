@@ -172,7 +172,7 @@ export default function UsagePage() {
               {hasFilter && (
                 <button
                   onClick={resetFilters}
-                  className="ml-auto inline-flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-ink-soft"
+                  className="ml-auto inline-flex items-center gap-1 rounded-full bg-brand-500 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-brand-600"
                 >
                   <X className="h-3 w-3" /> 清除筛选
                 </button>
@@ -222,17 +222,17 @@ export default function UsagePage() {
               </div>
 
               <div className="grid grid-cols-12 gap-4">
-                <div className="relative col-span-12 overflow-hidden rounded-[28px] bg-ink p-6 text-white shadow-lift lg:col-span-8">
+                <div className="relative col-span-12 overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-6 shadow-soft lg:col-span-8">
                   <div className="pointer-events-none absolute inset-0">
-                    <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/35 blur-[90px]" />
-                    <div className="absolute -bottom-28 left-10 h-64 w-64 rounded-full bg-teal-400/15 blur-[90px]" />
+                    <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-400/15 blur-[90px]" />
+                    <div className="absolute -bottom-28 left-10 h-64 w-64 rounded-full bg-mint/20 blur-[90px]" />
                   </div>
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-display text-lg font-bold tracking-[-0.025em]">Token 用量趋势</h3>
-                      <p className="mt-1 text-xs text-white/45">每日输入 / 输出 / 缓存读取 Token 合计</p>
+                      <h3 className="font-display text-lg font-bold tracking-[-0.025em] text-ink">Token 用量趋势</h3>
+                      <p className="mt-1 text-xs text-ink-muted">每日输入 / 输出 / 缓存读取 Token 合计</p>
                     </div>
-                    <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[10px] font-semibold text-white/65">
+                    <span className="rounded-full border border-black/[0.06] bg-black/[0.03] px-3 py-1.5 text-[10px] font-semibold text-ink-soft">
                       近 {days} 天
                     </span>
                   </div>
@@ -241,15 +241,16 @@ export default function UsagePage() {
                       <AreaChart data={data.series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                         <defs>
                           <linearGradient id="usageTotal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#d7f26d" stopOpacity={0.4} />
-                            <stop offset="100%" stopColor="#7de3c3" stopOpacity={0} />
+                            <stop offset="0%" stopColor="#5B5BF5" stopOpacity={0.28} />
+                            <stop offset="60%" stopColor="#14B8A6" stopOpacity={0.08} />
+                            <stop offset="100%" stopColor="#14B8A6" stopOpacity={0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 6" stroke="rgba(255,255,255,0.09)" vertical={false} />
-                        <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} minTickGap={28} />
-                        <YAxis tickFormatter={(v) => formatCompact(v)} tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} width={46} />
-                        <Tooltip content={<ChartTooltip dark formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(255,255,255,0.2)", strokeDasharray: "4 4" }} />
-                        <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#d7f26d" strokeWidth={2.5} fill="url(#usageTotal)" activeDot={{ r: 4, fill: "#d7f26d", stroke: "#111318", strokeWidth: 2 }}  isAnimationActive={false} />
+                        <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
+                        <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} minTickGap={28} />
+                        <YAxis tickFormatter={(v) => formatCompact(v)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} width={46} />
+                        <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(17,19,24,0.14)", strokeDasharray: "4 4" }} />
+                        <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#5B5BF5" strokeWidth={2.5} fill="url(#usageTotal)" activeDot={{ r: 4, fill: "#5B5BF5", stroke: "#fff", strokeWidth: 2 }}  isAnimationActive={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -265,8 +266,8 @@ export default function UsagePage() {
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={data.series} margin={{ left: 0, right: 4, top: 6, bottom: 0 }} barCategoryGap="24%">
                           <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
-                          <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} minTickGap={30} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} width={28} />
+                          <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} minTickGap={30} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} width={28} />
                           <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(17,19,24,0.03)" }} />
                           <Bar dataKey="tasks" name="任务次数" fill="#5b5bf5" radius={[4, 4, 0, 0]}  isAnimationActive={false} />
                         </BarChart>
@@ -347,8 +348,8 @@ export default function UsagePage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={clients.data.daily} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
-                        <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} minTickGap={26} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} width={28} />
+                        <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} minTickGap={26} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} width={28} />
                         <Tooltip content={<ChartTooltip />} />
                         <Line type="monotone" dataKey="total" name="总活跃" stroke="#5b5bf5" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}  isAnimationActive={false} />
                         <Line type="monotone" dataKey="web" name="Web" stroke="#14b8a6" strokeWidth={2} dot={false}  isAnimationActive={false} />

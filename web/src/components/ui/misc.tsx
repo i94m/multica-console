@@ -133,10 +133,10 @@ export function SectionTabs({
               isActive
                 ? dark
                   ? "bg-white text-ink shadow-sm"
-                  : "bg-ink text-white shadow-[0_4px_12px_-4px_rgba(17,19,24,0.5)]"
+                  : "bg-white text-ink shadow-sm ring-1 ring-black/[0.04]"
                 : dark
                   ? "text-white/60 hover:text-white"
-                  : "text-ink-muted hover:text-ink",
+                  : "text-ink-muted hover:bg-black/[0.04] hover:text-ink",
             )}
           >
             {t.label}
@@ -147,7 +147,7 @@ export function SectionTabs({
                   isActive
                     ? dark
                       ? "bg-black/[0.06] text-ink-soft"
-                      : "bg-white/15 text-white"
+                      : "bg-black/[0.05] text-ink-muted"
                     : dark
                       ? "bg-white/10 text-white/60"
                       : "bg-black/[0.05] text-ink-muted",

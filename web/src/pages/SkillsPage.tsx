@@ -74,7 +74,7 @@ export default function SkillsPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="rounded-full bg-black/[0.04] px-2 py-1 font-mono text-[10px] font-semibold text-ink-muted">rev {s.revision}</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </div>

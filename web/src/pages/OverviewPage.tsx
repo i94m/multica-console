@@ -116,33 +116,33 @@ export default function OverviewPage() {
 
       {/* Hero bento */}
       <div className="grid grid-cols-12 gap-4">
-        <div className="relative col-span-12 overflow-hidden rounded-[32px] bg-ink p-6 text-white shadow-[0_32px_80px_-32px_rgba(17,19,24,0.75)] md:p-8 lg:col-span-8">
+        <div className="relative col-span-12 overflow-hidden rounded-[32px] border border-[rgba(91,91,245,0.14)] bg-gradient-to-br from-brand-50 via-white to-emerald-50/70 p-6 shadow-[0_24px_56px_-30px_rgba(91,91,245,0.35)] md:p-8 lg:col-span-8">
           <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-brand-500/45 blur-[100px]" />
-            <div className="absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-teal-400/20 blur-[100px]" />
-            <div className="absolute right-12 top-8 h-36 w-36 rounded-full border border-white/[0.07]" />
-            <div className="grain absolute inset-0 opacity-20" />
+            <div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-brand-400/20 blur-[100px]" />
+            <div className="absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-mint/25 blur-[100px]" />
+            <div className="absolute right-12 top-8 h-36 w-36 rounded-full border border-brand-500/12" />
+            <div className="grain absolute inset-0 opacity-30" />
           </div>
           <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/70 backdrop-blur">
+              <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft backdrop-blur">
                 <span className="h-1.5 w-1.5 rounded-full bg-acid" /> Token 流量
               </div>
               <div className="mt-5 flex flex-wrap items-end gap-3">
-                <span className="font-display text-[46px] font-extrabold leading-none tracking-[-0.045em] md:text-[58px]">
+                <span className="font-display text-[46px] font-extrabold leading-none tracking-[-0.045em] text-ink md:text-[58px]">
                   {formatTokens(usage_totals.total_tokens)}
                 </span>
-                <span className="mb-1.5 text-xs font-medium text-white/45">
+                <span className="mb-1.5 text-xs font-medium text-ink-muted">
                   输入 {formatTokens(usage_totals.input_tokens)} · 输出 {formatTokens(usage_totals.output_tokens)}
                 </span>
               </div>
-              <div className="mt-2 text-xs text-white/45">
+              <div className="mt-2 text-xs text-ink-muted">
                 缓存读取 {formatTokens(usage_totals.cache_read_tokens)} · 覆盖 {model_share?.length ?? 0} 个模型 / {counts.workspaces} 个工作区
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/75">
-                <Zap className="h-3.5 w-3.5 text-acid" /> {formatNumber(usage_totals.tasks)} 次执行
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700">
+                <Zap className="h-3.5 w-3.5 text-brand-600" /> {formatNumber(usage_totals.tasks)} 次执行
               </span>
             </div>
           </div>
@@ -152,36 +152,41 @@ export default function OverviewPage() {
               <AreaChart data={trend} margin={{ left: 0, right: 6, top: 10, bottom: 0 }}>
                 <defs>
                   <linearGradient id="heroArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#d7f26d" stopOpacity={0.45} />
-                    <stop offset="55%" stopColor="#7de3c3" stopOpacity={0.12} />
-                    <stop offset="100%" stopColor="#7de3c3" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#5B5BF5" stopOpacity={0.28} />
+                    <stop offset="60%" stopColor="#14B8A6" stopOpacity={0.08} />
+                    <stop offset="100%" stopColor="#14B8A6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="heroLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#5B5BF5" />
+                    <stop offset="62%" stopColor="#4F8FF7" />
+                    <stop offset="100%" stopColor="#14B8A6" />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 6" stroke="rgba(255,255,255,0.09)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickFormatter={(v) => v.slice(5)}
-                  tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }}
+                  tick={{ fontSize: 10, fill: "#8F919D" }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={28}
                 />
                 <YAxis
                   tickFormatter={(v) => formatCompact(v)}
-                  tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }}
+                  tick={{ fontSize: 10, fill: "#8F919D" }}
                   axisLine={false}
                   tickLine={false}
                   width={46}
                 />
-                <Tooltip content={<ChartTooltip dark formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(255,255,255,0.2)", strokeDasharray: "4 4" }} />
+                <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(17,19,24,0.14)", strokeDasharray: "4 4" }} />
                 <Area
                   type="monotone"
                   dataKey="total_tokens"
                   name="总 Token"
-                  stroke="#d7f26d"
+                  stroke="url(#heroLine)"
                   strokeWidth={2.5}
                   fill="url(#heroArea)"
-                  activeDot={{ r: 4, fill: "#d7f26d", stroke: "#111318", strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: "#5B5BF5", stroke: "#fff", strokeWidth: 2 }}
                  isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
@@ -323,8 +328,8 @@ export default function OverviewPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trend} margin={{ left: 0, right: 8, top: 8, bottom: 0 }} barCategoryGap="28%">
                   <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} minTickGap={26} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#a7a9b2" }} axisLine={false} tickLine={false} width={30} />
+                  <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} minTickGap={26} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} width={30} />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(17,19,24,0.03)" }} />
                   <Bar dataKey="tasks_completed" name="成功" stackId="a" fill="#10b981"  isAnimationActive={false} />
                   <Bar dataKey="tasks_failed" name="失败" stackId="a" fill="#ef4444"  isAnimationActive={false} />

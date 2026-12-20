@@ -53,17 +53,17 @@ export default function SkillDetailPage() {
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 space-y-4 lg:col-span-8">
-          <div className="overflow-hidden rounded-[28px] bg-ink text-white shadow-lift">
-            <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5">
+          <div className="overflow-hidden rounded-[28px] border border-black/[0.06] bg-white shadow-soft">
+            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAF7] px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
               </div>
-              <div className="rounded-full bg-white/[0.07] px-3 py-1 font-mono text-[10px] font-semibold text-white/60">SKILL.md</div>
-              <span className="text-[10px] text-white/35">{s.file_count} 个附加文件</span>
+              <div className="rounded-full bg-black/[0.045] px-3 py-1 font-mono text-[10px] font-semibold text-ink-soft">SKILL.md</div>
+              <span className="text-[10px] text-ink-faint">{s.file_count} 个附加文件</span>
             </div>
-            <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words p-6 font-mono text-xs leading-relaxed text-white/80 scrollbar-thin">
+            <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words bg-white p-6 font-mono text-xs leading-relaxed text-ink-soft scrollbar-thin">
 {s.content || "（无内容）"}
             </pre>
           </div>

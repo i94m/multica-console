@@ -54,7 +54,7 @@ export default function WorkspaceDetailPage() {
           </div>
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-ink via-brand-600 to-teal-400 font-display text-[28px] font-extrabold text-white shadow-lg">
+              <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-brand-500 via-brand-400 to-teal-300 font-display text-[28px] font-extrabold text-white shadow-lg">
                 {(w.name || "W").slice(0, 1).toUpperCase()}
               </div>
               <div>
@@ -92,17 +92,17 @@ export default function WorkspaceDetailPage() {
       {tab === "overview" && (
         <div className="space-y-4">
           <div className="grid grid-cols-12 gap-4">
-            <div className="relative col-span-12 overflow-hidden rounded-[28px] bg-ink p-6 text-white shadow-lift lg:col-span-8">
+            <div className="relative col-span-12 overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-6 shadow-soft lg:col-span-8">
               <div className="pointer-events-none absolute inset-0">
-                <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-500/35 blur-[90px]" />
-                <div className="absolute -bottom-24 left-12 h-56 w-56 rounded-full bg-teal-400/20 blur-[90px]" />
+                <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-400/15 blur-[90px]" />
+                <div className="absolute -bottom-24 left-12 h-56 w-56 rounded-full bg-mint/20 blur-[90px]" />
               </div>
               <div className="relative z-10 flex items-start justify-between">
                 <div>
-                  <h3 className="font-display text-lg font-bold tracking-[-0.025em]">近 30 天 Token 趋势</h3>
-                  <p className="mt-1 text-xs text-white/45">该工作区全部 Agent 与模型</p>
+                  <h3 className="font-display text-lg font-bold tracking-[-0.025em] text-ink">近 30 天 Token 趋势</h3>
+                  <p className="mt-1 text-xs text-ink-muted">该工作区全部 Agent 与模型</p>
                 </div>
-                <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[10px] font-semibold text-acid">
+                <span className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">
                   {formatTokens(usage_totals.total_tokens)}
                 </span>
               </div>
@@ -111,15 +111,16 @@ export default function WorkspaceDetailPage() {
                   <AreaChart data={usage_series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                     <defs>
                       <linearGradient id="wsTok" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#d7f26d" stopOpacity={0.4} />
-                        <stop offset="100%" stopColor="#7de3c3" stopOpacity={0} />
+                        <stop offset="0%" stopColor="#5B5BF5" stopOpacity={0.28} />
+                        <stop offset="60%" stopColor="#14B8A6" stopOpacity={0.08} />
+                        <stop offset="100%" stopColor="#14B8A6" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 6" stroke="rgba(255,255,255,0.09)" vertical={false} />
-                    <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} minTickGap={28} />
-                    <YAxis tickFormatter={(v) => formatCompact(v)} tick={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }} axisLine={false} tickLine={false} width={46} />
-                    <Tooltip content={<ChartTooltip dark formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(255,255,255,0.2)", strokeDasharray: "4 4" }} />
-                    <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#d7f26d" strokeWidth={2.5} fill="url(#wsTok)"  isAnimationActive={false} />
+                    <CartesianGrid strokeDasharray="3 6" stroke="rgba(17,19,24,0.06)" vertical={false} />
+                    <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} minTickGap={28} />
+                    <YAxis tickFormatter={(v) => formatCompact(v)} tick={{ fontSize: 10, fill: "#8F919D" }} axisLine={false} tickLine={false} width={46} />
+                    <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(17,19,24,0.14)", strokeDasharray: "4 4" }} />
+                    <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#5B5BF5" strokeWidth={2.5} fill="url(#wsTok)" activeDot={{ r: 4, fill: "#5B5BF5", stroke: "#fff", strokeWidth: 2 }}  isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

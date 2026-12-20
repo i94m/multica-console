@@ -130,7 +130,7 @@ export default function AgentsPage() {
                   </div>
                 </div>
 
-                <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-ink group-hover:text-white sm:flex">
+                <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white sm:flex">
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </div>
               </div>
