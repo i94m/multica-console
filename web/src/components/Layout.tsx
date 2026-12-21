@@ -115,7 +115,7 @@ export default function Layout() {
                   <ChevronDown className="h-3 w-3 text-ink-faint" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={10} className="w-64">
+              <DropdownMenuContent align="end" sideOffset={10} className="w-48 min-w-0">
                 <DropdownMenuLabel className="px-2.5 py-2.5">
                   <div className="flex items-center gap-2.5">
                     <span className="avatar-sm h-9 w-9 text-xs">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
@@ -160,7 +160,7 @@ export default function Layout() {
       </main>
 
       <Dialog open={pwdOpen} onOpenChange={setPwdOpen}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-sm p-5">
           <DialogHeader>
             <DialogTitle>修改密码</DialogTitle>
             <DialogDescription>更新控制台管理员登录密码，其他已登录会话会自动失效。</DialogDescription>
@@ -175,6 +175,7 @@ export default function Layout() {
               <FormControl><Input
                 {...field}
                 type="password"
+                placeholder="请输入当前密码"
                 autoComplete="current-password"
                 required
               /></FormControl>
@@ -189,6 +190,7 @@ export default function Layout() {
               <FormControl><Input
                 {...field}
                 type="password"
+                placeholder="请输入至少 8 位的新密码"
                 autoComplete="new-password"
                 required
                 minLength={8}
