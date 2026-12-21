@@ -1,45 +1,56 @@
 import { Badge } from "@/components/ui/badge";
 
-const statusMap: Record<string, { label: string; cls: string; dot: string }> = {
-  completed: { label: "已完成", cls: "border border-emerald-600/15 bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  failed: { label: "失败", cls: "border border-red-600/15 bg-red-50 text-danger", dot: "bg-red-500" },
-  cancelled: { label: "已取消", cls: "border border-black/[0.06] bg-black/[0.04] text-ink-muted", dot: "bg-ink-faint" },
-  running: { label: "运行中", cls: "border border-sky-600/15 bg-sky-50 text-sky-700", dot: "bg-sky-500 animate-pulse" },
-  queued: { label: "排队中", cls: "border border-amber-600/15 bg-amber-50 text-warning", dot: "bg-amber-500" },
-  dispatched: { label: "已派发", cls: "border border-sky-600/15 bg-sky-50 text-sky-700", dot: "bg-sky-500" },
-  waiting_local_directory: { label: "等待目录", cls: "border border-amber-600/15 bg-amber-50 text-warning", dot: "bg-amber-500" },
-  deferred: { label: "延迟", cls: "border border-amber-600/15 bg-amber-50 text-warning", dot: "bg-amber-500" },
-  online: { label: "在线", cls: "border border-emerald-600/15 bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  offline: { label: "离线", cls: "border border-black/[0.06] bg-black/[0.04] text-ink-muted", dot: "bg-ink-faint" },
-  idle: { label: "空闲", cls: "border border-emerald-600/15 bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  working: { label: "工作中", cls: "border border-sky-600/15 bg-sky-50 text-sky-700", dot: "bg-sky-500 animate-pulse" },
-  archived: { label: "已归档", cls: "border border-black/[0.06] bg-black/[0.04] text-ink-muted", dot: "bg-ink-faint" },
-  owner: { label: "Owner", cls: "border border-violet-600/15 bg-violet-50 text-violet-700", dot: "bg-violet-500" },
-  admin: { label: "Admin", cls: "border border-sky-600/15 bg-sky-50 text-sky-700", dot: "bg-sky-500" },
-  member: { label: "Member", cls: "border border-black/[0.06] bg-black/[0.04] text-ink-soft", dot: "bg-ink-faint" },
-  guest: { label: "Guest", cls: "border border-black/[0.05] bg-black/[0.03] text-ink-muted", dot: "bg-ink-faint" },
-  backlog: { label: "Backlog", cls: "border border-black/[0.06] bg-black/[0.04] text-ink-muted", dot: "bg-ink-faint" },
-  todo: { label: "Todo", cls: "border border-black/[0.05] bg-black/[0.03] text-ink-soft", dot: "bg-ink-faint" },
-  in_progress: { label: "进行中", cls: "border border-sky-600/15 bg-sky-50 text-sky-700", dot: "bg-sky-500" },
-  in_review: { label: "待验收", cls: "border border-amber-600/15 bg-amber-50 text-warning", dot: "bg-amber-500" },
-  done: { label: "完成", cls: "border border-emerald-600/15 bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  blocked: { label: "阻塞", cls: "border border-red-600/15 bg-red-50 text-danger", dot: "bg-red-500" },
+type Info = { label: string; bg: string; text: string; border: string; dot: string };
+const positive: Info = { label: "", bg: "#EAF7F0", text: "#0B7A53", border: "rgba(11,122,83,0.16)", dot: "#0FA968" };
+const warning: Info = { label: "", bg: "#FCF3E4", text: "#9A5B0B", border: "rgba(154,91,11,0.14)", dot: "#C67A06" };
+const danger: Info = { label: "", bg: "#FDEDEA", text: "#B42318", border: "rgba(180,35,24,0.14)", dot: "#B42318" };
+const sky: Info = { label: "", bg: "#EAF4FD", text: "#2C8FE0", border: "rgba(44,143,224,0.16)", dot: "#2C8FE0" };
+const violet: Info = { label: "", bg: "#F0EDFF", text: "#6E5AE8", border: "rgba(110,90,232,0.14)", dot: "#6E5AE8" };
+const muted: Info = { label: "", bg: "#FAFAF7", text: "#61646E", border: "rgba(18,19,24,0.10)", dot: "#8D9099" };
+
+const statusMap: Record<string, Info & { label: string; pulse?: boolean }> = {
+  completed: { ...positive, label: "已完成" },
+  failed: { ...danger, label: "失败" },
+  cancelled: { ...muted, label: "已取消" },
+  running: { ...sky, label: "运行中", pulse: true },
+  queued: { ...warning, label: "排队中" },
+  dispatched: { ...sky, label: "已派发" },
+  waiting_local_directory: { ...warning, label: "等待目录" },
+  deferred: { ...warning, label: "延迟" },
+  online: { ...positive, label: "在线" },
+  offline: { ...muted, label: "离线" },
+  idle: { ...positive, label: "空闲" },
+  working: { ...sky, label: "工作中", pulse: true },
+  archived: { ...muted, label: "已归档" },
+  owner: { ...violet, label: "Owner" },
+  admin: { ...sky, label: "Admin" },
+  member: { ...muted, label: "Member" },
+  guest: { ...muted, label: "Guest" },
+  backlog: { ...muted, label: "Backlog" },
+  todo: { ...muted, label: "Todo" },
+  in_progress: { ...sky, label: "进行中" },
+  in_review: { ...warning, label: "待验收" },
+  done: { ...positive, label: "完成" },
+  blocked: { ...danger, label: "阻塞" },
 };
 
 export function StatusBadge({ status, label, subtle }: { status: string | null | undefined; label?: string; subtle?: boolean }) {
   const key = status ?? "unknown";
-  const info = statusMap[key] ?? { label: key, cls: "border border-black/[0.06] bg-black/[0.04] text-ink-muted", dot: "bg-ink-faint" };
+  const info = statusMap[key] ?? { ...muted, label: key };
   if (subtle) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-        <span className={`h-1.5 w-1.5 rounded-full ${info.dot}`} />
+        <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: info.dot }} />
         {label ?? info.label}
       </span>
     );
   }
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${info.cls}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${info.dot}`} />
+    <span
+      className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[10.5px] font-bold leading-none"
+      style={{ background: info.bg, color: info.text, borderColor: info.border }}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${info.pulse ? "animate-pulse" : ""}`} style={{ background: info.dot }} />
       {label ?? info.label}
     </span>
   );

@@ -1,21 +1,5 @@
 import { cn } from "@/lib/utils";
-
-const gradients = [
-  "from-indigo-500 to-sky-400",
-  "from-emerald-500 to-teal-300",
-  "from-orange-500 to-amber-300",
-  "from-fuchsia-500 to-pink-400",
-  "from-violet-500 to-indigo-400",
-  "from-cyan-500 to-blue-400",
-  "from-rose-500 to-orange-300",
-  "from-lime-500 to-emerald-400",
-];
-
-function hashString(s: string) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
+import { toneClass } from "@/lib/tone";
 
 export function Avatar({
   name,
@@ -28,38 +12,38 @@ export function Avatar({
   className?: string;
   status?: "online" | "offline" | "working" | "idle";
 }) {
-  const grad = gradients[hashString(name || "?") % gradients.length];
   const sizes = {
-    xs: "h-6 w-6 text-[10px] rounded-lg",
-    sm: "h-8 w-8 text-[11px] rounded-xl",
-    md: "h-10 w-10 text-sm rounded-2xl",
-    lg: "h-14 w-14 text-lg rounded-[18px]",
-    xl: "h-20 w-20 text-2xl rounded-[24px]",
+    xs: "h-6 w-6 text-[10px] rounded-md",
+    sm: "h-7 w-7 text-[11px] rounded-[7px]",
+    md: "h-9 w-9 text-xs rounded-[9px]",
+    lg: "h-11 w-11 text-base rounded-[11px]",
+    xl: "h-14 w-14 text-xl rounded-[13px]",
   };
   const initial = (name || "?").trim().slice(0, 1).toUpperCase();
   return (
-    <div className={cn("relative inline-flex shrink-0", className)}>
-      <div
+    <span className={cn("relative inline-flex shrink-0", className)}>
+      <span
         className={cn(
-          "flex items-center justify-center bg-gradient-to-br font-display font-bold text-white shadow-sm",
-          grad,
+          "flex items-center justify-center border font-display font-extrabold",
+          toneClass(name),
           sizes[size],
         )}
       >
         {initial}
-      </div>
+      </span>
       {status && (
         <span
-          className={cn(
-            "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white",
-            status === "online" || status === "idle"
-              ? "bg-emerald-500"
-              : status === "working"
-                ? "bg-sky-500"
-                : "bg-slate-300",
-          )}
+          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-white"
+          style={{
+            background:
+              status === "online" || status === "idle"
+                ? "#0FA968"
+                : status === "working"
+                  ? "var(--sky)"
+                  : "rgba(18,19,24,.22)",
+          }}
         />
       )}
-    </div>
+    </span>
   );
 }

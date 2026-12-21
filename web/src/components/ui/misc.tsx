@@ -1,32 +1,28 @@
 import * as React from "react";
-import { ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn("h-4 w-4 animate-spin", className)} />;
+  return <span className={cn("inline-block h-4 w-4 animate-spin rounded-[4px] border-2 border-cobalt-100 border-t-cobalt", className)} />;
 }
 
 export function LoadingBlock({ label = "正在加载数据..." }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-      <div className="relative flex h-12 w-12 items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-brand-100" />
-        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-brand-500" />
-        <div className="h-2 w-2 rounded-full bg-brand-500" />
-      </div>
-      <span className="text-xs font-medium tracking-wide text-ink-muted">{label}</span>
+    <div className="flex min-h-[46vh] flex-col items-center justify-center gap-3.5">
+      <Spinner />
+      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint">{label}</span>
     </div>
   );
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-red-200 bg-red-50/40 text-sm text-red-600">
+    <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-line bg-paper px-6 py-10 text-xs text-danger">
       <span className="font-medium">{message}</span>
       {onRetry && (
         <button
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-ink shadow-sm transition hover:shadow"
+          className="inline-flex items-center gap-1.5 rounded-[9px] border border-line bg-surface px-3.5 py-2 text-[11px] font-bold text-ink-soft transition hover:border-line-strong hover:text-ink"
           onClick={onRetry}
         >
           <RefreshCw className="h-3.5 w-3.5" /> 重试
@@ -38,52 +34,63 @@ export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: ()
 
 export function EmptyBlock({ title = "暂无数据", description }: { title?: string; description?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-black/10 bg-black/[0.015] px-6 py-12 text-center">
-      <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-lg shadow-sm">∅</div>
-      <p className="text-sm font-semibold text-ink-soft">{title}</p>
+    <div className="flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line bg-paper px-6 py-12 text-center">
+      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-faint">EMPTY</span>
+      <p className="text-sm font-bold text-ink-soft">{title}</p>
       {description && <p className="text-xs text-ink-muted">{description}</p>}
     </div>
   );
 }
 
 export function PageHeader({
+  index,
   eyebrow,
+  suffix,
   title,
   description,
   actions,
   children,
 }: {
-  eyebrow?: string;
+  index?: string;
+  eyebrow?: React.ReactNode;
+  suffix?: React.ReactNode;
   title: string;
   description?: string;
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-7 animate-fade-up">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="max-w-2xl space-y-2">
-          {eyebrow && (
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-              {eyebrow}
-            </div>
-          )}
-          <h1 className="font-display text-3xl font-extrabold leading-[1.1] tracking-[-0.035em] text-ink md:text-[38px]">
-            {title}
-          </h1>
-          {description && <p className="text-sm leading-relaxed text-ink-muted">{description}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <section className="masthead animate-fade-up">
+      <div className="min-w-0">
+        {eyebrow && (
+          <div className="eyebrow">
+            {index && (
+              <>
+                <span className="idx">{index}</span>
+                <span className="sep">/</span>
+              </>
+            )}
+            <span>{eyebrow}</span>
+            {suffix && (
+              <>
+                <span className="sep">·</span>
+                <span>{suffix}</span>
+              </>
+            )}
+          </div>
+        )}
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
       </div>
+      {actions && <div className="actions">{actions}</div>}
       {children}
-    </div>
+    </section>
   );
 }
 
 export function Breadcrumb({ items }: { items: { label: string; to?: string }[] }) {
   return (
-    <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-ink-muted backdrop-blur">
+    <div className="mb-4 inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
       {items.map((it, i) => (
         <React.Fragment key={i}>
           {i > 0 && <ChevronRight className="h-3 w-3 text-ink-faint" />}
@@ -92,7 +99,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
               {it.label}
             </Link>
           ) : (
-            <span className="text-ink">{it.label}</span>
+            <span className="text-ink-soft">{it.label}</span>
           )}
         </React.Fragment>
       ))}
@@ -104,7 +111,6 @@ export function SectionTabs({
   tabs,
   active,
   onChange,
-  variant = "light",
   className,
 }: {
   tabs: { key: string; label: string; count?: number }[];
@@ -113,48 +119,15 @@ export function SectionTabs({
   variant?: "light" | "dark";
   className?: string;
 }) {
-  const dark = variant === "dark";
   return (
-    <div
-      className={cn(
-        "hide-scrollbar mb-4 inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1",
-        dark ? "bg-white/10 backdrop-blur" : "bg-black/[0.045]",
-        className,
-      )}
-    >
+    <div className={cn("cat-index hide-scrollbar", className)}>
       {tabs.map((t) => {
         const isActive = active === t.key;
         return (
-          <button
-            key={t.key}
-            onClick={() => onChange(t.key)}
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200",
-              isActive
-                ? dark
-                  ? "bg-white text-ink shadow-sm"
-                  : "bg-white text-ink shadow-sm ring-1 ring-black/[0.04]"
-                : dark
-                  ? "text-white/60 hover:text-white"
-                  : "text-ink-muted hover:bg-black/[0.04] hover:text-ink",
-            )}
-          >
+          <button key={t.key} type="button" className={isActive ? "active" : ""} onClick={() => onChange(t.key)}>
             {t.label}
             {t.count !== undefined && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                  isActive
-                    ? dark
-                      ? "bg-black/[0.06] text-ink-soft"
-                      : "bg-black/[0.05] text-ink-muted"
-                    : dark
-                      ? "bg-white/10 text-white/60"
-                      : "bg-black/[0.05] text-ink-muted",
-                )}
-              >
-                {t.count}
-              </span>
+              <span className="cnt">{t.count < 100 ? String(t.count).padStart(2, "0") : t.count}</span>
             )}
           </button>
         );

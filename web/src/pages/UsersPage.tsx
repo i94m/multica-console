@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowUpRight, Clock3, MessageSquare, MonitorSmartphone, RefreshCw, Search, UserRound } from "lucide-react";
+import { ArrowRight, RefreshCw, Search } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { ClientTypeBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
+import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 
 export default function UsersPage() {
   const { data, loading, error, reload } = useFetch<any>("/api/users");
@@ -17,23 +17,30 @@ export default function UsersPage() {
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
 
-  const items = (data?.items ?? []).filter((u: any) => {
+  const all = data?.items ?? [];
+  const items = all.filter((u: any) => {
     if (!search) return true;
     const s = search.toLowerCase();
     return u.name?.toLowerCase().includes(s) || u.email?.toLowerCase().includes(s);
   });
+  const sum = (k: string) => all.reduce((acc: number, u: any) => acc + (Number(u[k]) || 0), 0);
+  const active = all.filter((u: any) => u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 30 * 86400000).length;
+  const totalTasks = sum("tasks_30d");
+  const completed = all.reduce((acc: number, u: any) => acc + (Number(u.completed_30d) || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader
-        eyebrow="People"
+        index="05"
+        eyebrow="USERS"
+        suffix={`${all.length} 位用户`}
         title="用户"
         description="实例内的全部用户、工作区成员关系与活跃情况（只读）。"
         actions={
           <>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-              <Input className="w-56 pl-9" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
+              <Input className="w-[210px] pl-8" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <Button variant="secondary" size="icon" onClick={reload} title="刷新">
               <RefreshCw className="h-4 w-4" />
@@ -42,82 +49,90 @@ export default function UsersPage() {
         }
       />
 
-      <div className="grid gap-5 md:grid-cols-2">
-        {items.map((u: any, idx: number) => (
-          <Link
-            key={u.id}
-            to={`/users/${u.id}`}
-            className="group relative animate-fade-up overflow-hidden rounded-[32px] border border-black/[0.06] bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
-            style={{ animationDelay: `${idx * 60}ms` }}
-          >
-            <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-brand-100/70 blur-3xl transition-opacity group-hover:opacity-100" />
-            <div className="relative flex items-start justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-4">
-                <Avatar name={u.name} size="lg" status={u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 86400000 ? "online" : "offline"} />
-                <div className="min-w-0">
-                  <div className="truncate font-display text-xl font-extrabold tracking-[-0.03em] group-hover:text-brand-600">{u.name}</div>
-                  <div className="mt-0.5 truncate text-xs text-ink-muted">{u.email}</div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    {u.workspaces?.length ? (
-                      u.workspaces.map((w: any) => (
-                        <span key={w.workspace_id} className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] px-2.5 py-1 text-[10px] font-bold text-ink-soft">
-                          {w.workspace_name}
-                          <span className="font-medium text-ink-faint">· {w.role}</span>
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[11px] text-ink-faint">未加入任何工作区</span>
-                    )}
-                  </div>
+      <Ribbon>
+        <RibbonCell label="用户" tone="cobalt" value={formatNumber(all.length)} sub={<>实例内全部注册账号 · <b>{active}</b> 人近 30 天活跃</>} />
+        <RibbonCell label="30 天发起任务" tone="teal" value={formatNumber(totalTasks)} sub={totalTasks > 0 ? <>成功率 <span className="ok">{formatPercent(completed / Math.max(1, totalTasks), 1)}</span></> : "暂无任务"} />
+        <RibbonCell label="30 天 TOKEN" tone="amber" value={formatTokens(sum("tokens_30d"))} sub={<>估算成本 <b>{formatUSD(sum("cost_usd_30d"))}</b></>} />
+        <RibbonCell label="工作区成员关系" tone="violet" value={formatNumber(all.reduce((acc: number, u: any) => acc + (u.workspaces?.length ?? 0), 0))} sub="成员与角色由 Multica 上游维护" />
+      </Ribbon>
+
+      <section className="panel" style={{ marginTop: 20 }}>
+        <div className="dir-head">
+          <span>用户</span>
+          <span>活跃</span>
+          <span>30 天任务</span>
+          <span>30 天 TOKEN</span>
+          <span>协作</span>
+          <span>客户端</span>
+          <span />
+        </div>
+        {items.map((u: any) => (
+          <Link key={u.id} to={`/users/${u.id}`} className="dir-row">
+            <div className="dir-id">
+              <Avatar name={u.name} size="lg" status={u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 86400000 ? "online" : "offline"} />
+              <div style={{ minWidth: 0 }}>
+                <div className="dir-name">{u.name}</div>
+                <div className="dir-meta">
+                  <span>{u.email}</span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 6px", marginTop: 5 }}>
+                  {u.workspaces?.length ? (
+                    u.workspaces.map((w: any) => (
+                      <span key={w.workspace_id} className="tag" style={{ height: 20 }}>
+                        {w.workspace_name} <span style={{ color: "var(--ink-faint)" }}>· {w.role}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[10px] text-ink-faint">未加入任何工作区</span>
+                  )}
                 </div>
               </div>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
-                <ArrowUpRight className="h-4 w-4" />
+            </div>
+            <div className="dir-metric">
+              <div className="k">活跃</div>
+              <div className="v">{formatNumber(u.active_days_30d ?? 0)} <small>天</small></div>
+              <div className="s">
+                {u.last_active_at ? `${relativeTime(u.last_active_at)}活跃` : "暂无活跃"} · 注册于 {formatDate(u.created_at)}
               </div>
             </div>
-
-            <div className="relative mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-black/[0.05] sm:grid-cols-4">
-              <div className="bg-white/90 px-3.5 py-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><Clock3 className="h-3 w-3" /> 活跃</div>
-                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{u.active_days_30d ?? 0} <span className="text-xs font-bold text-ink-faint">天</span></div>
-              </div>
-              <div className="bg-white/90 px-3.5 py-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><UserRound className="h-3 w-3" /> 30 天任务</div>
-                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{formatNumber(u.tasks_30d)}</div>
-                <div className="mt-0.5 text-[10px] font-semibold text-emerald-600">成功率 {formatPercent(u.success_rate_30d ?? 0, 1)}</div>
-              </div>
-              <div className="bg-white/90 px-3.5 py-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><Activity className="h-3 w-3" /> 30 天 Token</div>
-                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{formatTokens(u.tokens_30d)}</div>
-                <div className="mt-0.5 text-[10px] font-semibold text-ink-muted">约 {formatUSD(u.cost_usd_30d)}</div>
-              </div>
-              <div className="bg-white/90 px-3.5 py-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><MessageSquare className="h-3 w-3" /> 协作</div>
-                <div className="mt-1 truncate text-xs font-bold text-ink-soft">评论 {formatNumber(u.comments_30d)}</div>
-                <div className="mt-0.5 truncate text-[10px] font-semibold text-ink-muted">Issue {formatNumber(u.issues_created_30d)} · 文档 {formatNumber(u.docs_30d)}</div>
-              </div>
+            <div className="dir-metric">
+              <div className="k">30 天任务</div>
+              <div className="v">{formatNumber(u.tasks_30d)}</div>
+              <div className="s">成功率 {formatPercent(u.success_rate_30d ?? 0, 1)}</div>
             </div>
-
-            <div className="relative mt-4 flex flex-wrap items-center gap-3 text-[11px] text-ink-muted">
-              {u.last_client_type && <ClientTypeBadge type={u.last_client_type} />}
-              {u.last_client_version && <span className="font-mono text-[10px] text-ink-muted">{u.last_client_version}</span>}
-              {u.last_os && <Badge variant="outline">{u.last_os}</Badge>}
-              <span className="inline-flex items-center gap-1">
-                <span className={`h-1.5 w-1.5 rounded-full ${u.last_active_at ? "bg-emerald-500" : "bg-ink-faint"}`} />
-                {u.last_active_at ? `${relativeTime(u.last_active_at)}活跃` : "暂无活跃"}
-              </span>
-              <span className="ml-auto">注册于 {formatDate(u.created_at)}</span>
+            <div className="dir-metric">
+              <div className="k">Token 用量</div>
+              <div className="v">{formatTokens(u.tokens_30d)}</div>
+              <div className="s">成本 {formatUSD(u.cost_usd_30d)}</div>
+            </div>
+            <div className="dir-metric">
+              <div className="k">协作</div>
+              <div className="v">评论 {formatNumber(u.comments_30d)}</div>
+              <div className="s">Issue {formatNumber(u.issues_created_30d)} · 文档 {formatNumber(u.docs_30d)}</div>
+            </div>
+            <div className="dir-metric">
+              <div className="k">客户端</div>
+              <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+                {u.last_client_type && <ClientTypeBadge type={u.last_client_type} />}
+                <span className="font-mono text-[10px] text-ink-muted">{u.last_client_version ?? "-"}</span>
+              </div>
+              <div className="s">{u.last_os ?? "—"}</div>
+            </div>
+            <div className="dir-arrow">
+              <ArrowRight />
             </div>
           </Link>
         ))}
-      </div>
+        {!items.length && (
+          <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的用户</div>
+        )}
+      </section>
 
-      {!items.length && (
-        <div className="rounded-[32px] border border-dashed border-black/10 bg-white/50 py-16 text-center text-sm text-ink-muted">没有匹配的用户</div>
-      )}
-      <p className="text-[11px] leading-relaxed text-ink-muted">
-        只读模式：账号注册与删除由 Multica 上游流程处理，控制台不提供用户修改操作。
-      </p>
+      <NoteStrip
+        lead="只读"
+        items={["账号注册与删除由 Multica 上游流程处理，控制台不提供用户修改操作。", "用户 Token 按任务发起人归因。"]}
+      />
+      <PageFoot left="ATLAS / DIRECTORY · 用户" right="READ ONLY" />
     </div>
   );
 }

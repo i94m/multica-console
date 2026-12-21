@@ -3,10 +3,11 @@ import { FileText, RefreshCw, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatBytes, formatDate, formatNumber, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/Avatar";
+import { NoteStrip, PageFoot } from "@/components/atlas";
+import { TONE_CLASS, toneFor } from "@/lib/tone";
 
 export default function SkillDetailPage() {
   const { id } = useParams();
@@ -15,74 +16,81 @@ export default function SkillDetailPage() {
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data) return null;
   const { skill: s, files, agents } = data;
+  const tone = toneFor(s.name);
 
   return (
-    <div className="space-y-5">
+    <div>
       <Breadcrumb items={[{ label: "Skill", to: "/skills" }, { label: s.name }]} />
 
-      <div className="relative animate-fade-up overflow-hidden rounded-[32px] border border-black/[0.06] bg-white shadow-soft">
-        <div className="relative overflow-hidden bg-gradient-to-br from-brand-100 via-white to-teal-50 px-6 pb-10 pt-7 md:px-8">
-          <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-teal-300/30 blur-3xl" />
-            <div className="absolute right-20 top-2 h-36 w-36 rounded-full border border-black/[0.05]" />
-            <div className="grain absolute inset-0 opacity-40" />
+      <section className="masthead animate-fade-up">
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 16, minWidth: 0 }}>
+          <div className={`dir-tile ${TONE_CLASS[tone]}`} style={{ width: 52, height: 52, fontSize: 21, borderRadius: 13 }}>
+            <Sparkles className="h-5 w-5" />
           </div>
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-brand-500 via-violet-500 to-skyx text-white shadow-lg">
-                <Sparkles className="h-7 w-7" />
-              </div>
-              <div>
-                <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[34px]">{s.name}</h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                  <Link to={`/workspaces/${s.workspace_id}`} className="rounded-full bg-white/80 px-2.5 py-1 font-semibold text-ink-soft hover:text-brand-600">{s.workspace_name}</Link>
-                  <Badge variant="outline">{s.visibility}</Badge>
-                  <span className="rounded-full bg-white/80 px-2.5 py-1 font-mono text-[11px] font-semibold">rev {s.revision}</span>
-                  <span className="rounded-full bg-white/80 px-2.5 py-1 font-semibold">{s.version_count ?? 1} 个版本</span>
-                  <span className="rounded-full bg-white/80 px-2.5 py-1 font-semibold">{formatBytes(s.total_bytes ?? 0)}</span>
-                  <span>创建者 {s.creator_name ?? "-"}</span>
-                  <span>· 更新于 {relativeTime(s.updated_at)}</span>
-                </div>
-                {s.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">{s.description}</p>}
-              </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="eyebrow">
+              <span className="idx">07</span>
+              <span className="sep">/</span>
+              <span>SKILL</span>
+              <span className="sep">·</span>
+              <span>rev {s.revision}</span>
             </div>
-            <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+              <h1 style={{ marginTop: 8 }}>{s.name}</h1>
+              <Badge variant="outline">{s.visibility}</Badge>
+            </div>
+            <div className="chips" style={{ marginTop: 10 }}>
+              <span>
+                工作区 <Link to={`/workspaces/${s.workspace_id}`} className="link-quiet"><em>{s.workspace_name}</em></Link>
+              </span>
+              <span>版本 <em>{s.version_count ?? 1}</em></span>
+              <span>文件 <em>{s.file_count}</em></span>
+              <span>体量 <em>{formatBytes(s.total_bytes ?? 0)}</em></span>
+              <span>创建者 <em>{s.creator_name ?? "-"}</em></span>
+              <span>更新于 <em>{relativeTime(s.updated_at)}</em></span>
+            </div>
+            {s.description && <p>{s.description}</p>}
           </div>
         </div>
-      </div>
+        <div className="actions">
+          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </div>
+      </section>
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 space-y-4 lg:col-span-8">
-          <div className="overflow-hidden rounded-[28px] border border-black/[0.06] bg-white shadow-soft">
-            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAF7] px-5 py-3.5">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+          <div className="overflow-hidden rounded-[16px] border border-line bg-surface shadow-panel">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", background: "var(--paper)", borderBottom: "1px solid var(--line)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 999, background: "#ff5f57", display: "block" }} />
+                <span style={{ width: 10, height: 10, borderRadius: 999, background: "#febc2e", display: "block" }} />
+                <span style={{ width: 10, height: 10, borderRadius: 999, background: "#28c840", display: "block" }} />
               </div>
-              <div className="rounded-full bg-black/[0.045] px-3 py-1 font-mono text-[10px] font-semibold text-ink-soft">SKILL.md</div>
-              <span className="text-[10px] text-ink-faint">{s.file_count} 个附加文件 · {formatBytes(s.total_bytes ?? 0)}</span>
+              <div className="tag mono" style={{ letterSpacing: ".04em" }}>SKILL.md</div>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-faint)" }}>
+                {s.file_count} 个附加文件 · {formatBytes(s.total_bytes ?? 0)}
+              </span>
             </div>
-            <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words bg-white p-6 font-mono text-xs leading-relaxed text-ink-soft scrollbar-thin">
+            <pre style={{ margin: 0, maxHeight: 560, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", padding: "18px 22px", background: "var(--surface)", fontFamily: "var(--mono)", fontSize: 11.5, lineHeight: 1.85, color: "var(--ink-soft)" }} className="scrollbar-thin">
 {s.content || "（无内容）"}
             </pre>
           </div>
 
           {files?.length > 0 && (
             <div>
-              <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-bold text-ink">
-                <FileText className="h-4 w-4 text-ink-muted" /> 附加文件 <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] font-bold text-ink-muted">{files.length}</span>
+              <h2 style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontSize: 13, fontWeight: 750 }}>
+                <FileText className="h-4 w-4 text-ink-muted" /> 附加文件 <span className="tag mono">{files.length}</span>
               </h2>
               <div className="space-y-4">
                 {files.map((f: any) => (
-                  <div key={f.id} className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-soft">
-                    <div className="flex items-center justify-between border-b border-black/[0.05] px-5 py-3">
-                      <span className="font-mono text-xs font-bold text-ink-soft">{f.path}</span>
-                      <span className="text-[10px] text-ink-faint">{formatDate(f.updated_at)}</span>
+                  <div key={f.id} className="overflow-hidden rounded-[16px] border border-line bg-surface shadow-panel">
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 18px", background: "var(--paper)", borderBottom: "1px solid var(--line)" }}>
+                      <span style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--ink-soft)" }}>{f.path}</span>
+                      <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-faint)" }}>{formatDate(f.updated_at)}</span>
                     </div>
-                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words bg-black/[0.018] p-5 font-mono text-xs leading-relaxed text-ink-soft scrollbar-thin">
+                    <pre style={{ margin: 0, maxHeight: 320, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", padding: "16px 20px", background: "var(--surface)", fontFamily: "var(--mono)", fontSize: 11, lineHeight: 1.8, color: "var(--ink-soft)" }} className="scrollbar-thin">
 {f.content || "（空文件）"}
                     </pre>
                   </div>
@@ -93,9 +101,12 @@ export default function SkillDetailPage() {
         </div>
 
         <div className="col-span-12 space-y-4 lg:col-span-4">
-          <Card className="p-6">
-            <h3 className="font-display text-lg font-bold tracking-[-0.025em]">基本信息</h3>
-            <div className="mt-4 space-y-3 text-xs">
+          <div className="panel panel-pad">
+            <div className="panel-head" style={{ marginBottom: 8 }}>
+              <div className="panel-title">基本信息</div>
+              <span className="tag mono">META</span>
+            </div>
+            <div className="sys-list">
               {[
                 ["可见性", s.visibility],
                 ["版本", `rev ${s.revision}`],
@@ -110,37 +121,53 @@ export default function SkillDetailPage() {
                 ["附件大小", formatBytes(s.files_bytes ?? 0)],
                 ["总大小", formatBytes(s.total_bytes ?? 0)],
               ].map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-3">
-                  <span className="text-ink-muted">{k}</span>
-                  <span className="font-semibold text-ink-soft">{v}</span>
+                <div key={k} className="sys-row">
+                  <span>{k}</span>
+                  <b>{v}</b>
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold tracking-[-0.025em]">绑定 Agent</h3>
-              <span className="rounded-full bg-black/[0.04] px-2.5 py-1 text-[10px] font-bold text-ink-muted">{agents?.length ?? 0}</span>
+          <div className="panel panel-pad">
+            <div className="panel-head" style={{ marginBottom: 8 }}>
+              <div className="panel-title">绑定 Agent</div>
+              <span className="tag mono">{agents?.length ?? 0}</span>
             </div>
-            <div className="mt-4 space-y-2">
-              {agents?.map((a: any) => (
-                <Link key={a.id} to={`/agents/${a.id}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-black/[0.022] px-3 py-2.5 transition hover:bg-brand-50">
-                  <div className="flex min-w-0 items-center gap-2.5">
+            <div>
+              {agents?.map((a: any, i: number) => (
+                <Link
+                  key={a.id}
+                  to={`/agents/${a.id}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "9px 0",
+                    borderTop: i === 0 ? 0 : "1px solid var(--line-soft)",
+                    color: "inherit",
+                    textDecoration: "none",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
                     <Avatar name={a.name} size="xs" />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-bold group-hover:text-brand-700">{a.name}</div>
-                      {a.archived_at && <div className="text-[10px] text-ink-faint">已归档</div>}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</div>
+                      {a.archived_at && <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--ink-faint)" }}>已归档</div>}
                     </div>
                   </div>
                   <Badge variant={a.enabled ? "success" : "secondary"}>{a.enabled ? "启用" : "禁用"}</Badge>
                 </Link>
               ))}
-              {!agents?.length && <p className="py-6 text-center text-xs text-ink-muted">未绑定 Agent</p>}
+              {!agents?.length && <p style={{ padding: "20px 0", textAlign: "center", fontSize: 11, color: "var(--ink-muted)" }}>未绑定 Agent</p>}
             </div>
-          </Card>
+          </div>
         </div>
       </div>
+
+      <NoteStrip lead="说明" items={["Skill 内容与文件来自只读视图，代码面板为只读展示。", "绑定 Agent 的启用状态由 Multica 维护。"]} />
+      <PageFoot left="ATLAS / SKILL" right="READ ONLY" />
     </div>
   );
 }

@@ -1,15 +1,21 @@
 export const CHART_COLORS = [
-  "#5b5bf5",
-  "#14b8a6",
-  "#ff7a59",
-  "#f59e0b",
-  "#57b8ff",
-  "#a78bfa",
-  "#a3c43a",
-  "#fb7185",
-  "#38bdf8",
-  "#d97706",
+  "#2F4BFF",
+  "#0E9E8A",
+  "#C67A06",
+  "#6E5AE8",
+  "#C94F7C",
+  "#2C8FE0",
+  "#8A9A33",
+  "#B45309",
+  "#0B7A53",
+  "#9A5B0B",
 ];
+
+export const CHART_GRID = "rgba(18,19,24,0.07)";
+export const CHART_AXIS = "#8D9099";
+export const CHART_MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+
+export const axisTick = { fontSize: 8.5, fill: CHART_AXIS, fontFamily: CHART_MONO } as const;
 
 export function ChartTooltip({
   active,
@@ -24,19 +30,19 @@ export function ChartTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="min-w-[160px] rounded-2xl border border-black/[0.06] bg-white/95 px-3.5 py-3 text-xs text-ink shadow-lift backdrop-blur">
-      {label !== undefined && <div className="mb-2 text-[11px] font-bold text-ink">{label}</div>}
+    <div className="min-w-[160px] rounded-[8px] border border-line bg-white/95 px-3 py-2.5 text-[11px] text-ink shadow-float backdrop-blur">
+      {label !== undefined && <div className="mb-1.5 font-mono text-[10px] font-semibold text-ink">{label}</div>}
       <div className="space-y-1.5">
         {payload.map((entry, i) => (
           <div key={i} className="flex items-center justify-between gap-5">
             <span className="flex items-center gap-1.5 text-ink-muted">
               <span
-                className="inline-block h-2 w-2 rounded-full"
+                className="inline-block h-1.5 w-1.5 rounded-[2px]"
                 style={{ backgroundColor: entry.color || entry.fill }}
               />
               {entry.name}
             </span>
-            <span className="font-bold tabular-nums text-ink">
+            <span className="font-mono text-[10.5px] font-semibold tabular-nums text-ink">
               {formatter ? formatter(entry.value, entry.name) : entry.value}
             </span>
           </div>

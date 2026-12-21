@@ -3,26 +3,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-45 active:scale-[0.97]",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] font-sans text-xs font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
-        default: "bg-brand-500 text-white shadow-[0_10px_24px_-10px_rgba(91,91,245,0.75)] hover:bg-brand-600",
-        ink: "bg-ink text-white shadow-[0_8px_20px_-10px_rgba(17,19,24,0.65)] hover:bg-ink-soft",
-        brand: "bg-brand-500 text-white shadow-[0_10px_24px_-10px_rgba(91,91,245,0.8)] hover:bg-brand-600",
-        secondary: "bg-white text-ink border border-black/[0.08] shadow-sm hover:border-black/15 hover:bg-white",
-        outline: "border border-black/[0.09] bg-white/70 text-ink backdrop-blur hover:bg-white",
-        ghost: "text-ink-muted hover:bg-black/[0.05] hover:text-ink",
-        destructive: "bg-red-500 text-white hover:bg-red-600",
-        lime: "bg-acid text-ink hover:bg-[#c9e85a]",
-        link: "text-brand-600 underline-offset-4 hover:underline",
+        default: "bg-cobalt text-white shadow-[0_6px_16px_-10px_rgba(47,75,255,0.8)] hover:bg-cobalt-600",
+        brand: "bg-cobalt text-white shadow-[0_6px_16px_-10px_rgba(47,75,255,0.8)] hover:bg-cobalt-600",
+        ink: "bg-cobalt text-white shadow-[0_6px_16px_-10px_rgba(47,75,255,0.8)] hover:bg-cobalt-600",
+        secondary: "border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink",
+        outline: "border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink",
+        ghost: "text-ink-muted hover:bg-black/[0.04] hover:text-ink",
+        destructive: "bg-danger text-white hover:brightness-95",
+        lime: "border border-black/20 bg-lime text-ink hover:brightness-95",
+        link: "text-cobalt-700 underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-5",
-        sm: "h-8 px-3.5 text-xs",
-        lg: "h-12 px-7 text-[15px]",
-        icon: "h-10 w-10",
-        "icon-sm": "h-8 w-8",
+        default: "h-9 px-3.5",
+        sm: "h-8 px-3 text-[11px]",
+        lg: "h-10 px-5 text-[13px]",
+        icon: "h-9 w-9 p-0",
+        "icon-sm": "h-8 w-8 p-0",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

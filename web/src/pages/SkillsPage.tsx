@@ -1,22 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, RefreshCw, Search, Sparkles } from "lucide-react";
+import { ArrowRight, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { buildQuery } from "@/lib/api";
 import { formatBytes, formatNumber, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
-
-const iconTones = [
-  "from-brand-500 to-skyx text-white",
-  "from-teal-500 to-emerald-300 text-white",
-  "from-orange-500 to-amber-300 text-white",
-  "from-violet-500 to-fuchsia-300 text-white",
-  "from-rose-500 to-orange-300 text-white",
-  "from-sky-500 to-cyan-300 text-white",
-];
+import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { TONE_CLASS, toneFor } from "@/lib/tone";
 
 export default function SkillsPage() {
   const [search, setSearch] = useState("");
@@ -24,13 +16,18 @@ export default function SkillsPage() {
   const ws = useFetch<any>("/api/workspaces");
   const { data, loading, error, reload } = useFetch<any>(`/api/skills${buildQuery({ search, workspace_id: workspaceId })}`);
   const items = data?.items ?? [];
+  const sum = (k: string) => items.reduce((acc: number, s: any) => acc + (Number(s[k]) || 0), 0);
+  const totalBindings = items.reduce((acc: number, s: any) => acc + (Number(s.enabled_agent_count ?? s.agent_count) || 0), 0);
+  const totalVersions = items.reduce((acc: number, s: any) => acc + (Number(s.version_count ?? 1) || 1), 0);
 
   return (
-    <div className="space-y-5">
+    <div>
       <PageHeader
-        eyebrow="Skills"
+        index="07"
+        eyebrow="SKILLS"
+        suffix={`${items.length} 个 Skill`}
         title="Skill"
-        description="工作区技能库：主内容、附加文件与绑定的 Agent。"
+        description="工作区技能库：主内容、附加文件、版本与绑定的 Agent。"
         actions={
           <Button variant="secondary" size="icon" onClick={reload} title="刷新">
             <RefreshCw className="h-4 w-4" />
@@ -38,86 +35,94 @@ export default function SkillsPage() {
         }
       />
 
-      <Card className="p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-            <Input className="h-9 border-transparent bg-black/[0.035] pl-9 text-xs hover:bg-black/[0.06] focus-visible:bg-white" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="h-9 w-auto min-w-[128px] border-transparent bg-black/[0.035] text-xs">
-            <option value="">全部工作区</option>
-            {ws.data?.items?.map((w: any) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </Select>
-          <span className="ml-auto rounded-full bg-black/[0.04] px-3 py-1.5 text-[11px] font-bold text-ink-muted">{items.length} 个 Skill</span>
+      <div className="filterbar">
+        <span className="filter-label">
+          <span className="tick" />
+          筛选
+        </span>
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
+          <Input className="!h-8 !rounded-[8px] !text-[11.5px] pl-8" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-      </Card>
+        <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="!h-8 !w-[128px] !rounded-[8px] !text-[11.5px]">
+          <option value="">全部工作区</option>
+          {ws.data?.items?.map((w: any) => (
+            <option key={w.id} value={w.id}>{w.name}</option>
+          ))}
+        </Select>
+        <span className="tag mono">{items.length} SKILLS</span>
+      </div>
+
+      <Ribbon>
+        <RibbonCell label="SKILL 总数" tone="cobalt" value={formatNumber(items.length)} sub="工作区技能库（只读）" />
+        <RibbonCell label="启用绑定" tone="teal" value={formatNumber(totalBindings)} sub="被 Agent 启用的绑定次数" />
+        <RibbonCell label="版本总数" tone="violet" value={formatNumber(totalVersions)} sub="各 Skill 版本数量之和" />
+        <RibbonCell label="内容体量" tone="amber" value={formatBytes(sum("total_bytes"))} sub={<>共 <b>{formatNumber(sum("line_count"))}</b> 行内容</>} />
+      </Ribbon>
 
       {loading && !data ? (
         <LoadingBlock />
       ) : error && !data ? (
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((s: any, idx: number) => (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" style={{ marginTop: 20 }}>
+          {items.map((s: any) => (
             <Link
               key={s.id}
               to={`/skills/${s.id}`}
-              className="group relative flex animate-fade-up flex-col overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
-              style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+              className="panel"
+              style={{ display: "flex", flexDirection: "column", padding: 20, color: "inherit", textDecoration: "none", transition: "border-color .15s" }}
             >
-              <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-brand-100/60 blur-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-              <div className="relative flex items-start justify-between gap-3">
-                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br shadow-sm ${iconTones[idx % iconTones.length]}`}>
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-black/[0.04] px-2 py-1 font-mono text-[10px] font-semibold text-ink-muted">rev {s.revision}</span>
-                  <span className="rounded-full bg-brand-50 px-2 py-1 text-[10px] font-bold text-brand-700">{s.version_count ?? 1} 版</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                <span className={`dir-tile ${TONE_CLASS[toneFor(s.name)]}`} style={{ width: 40, height: 40, borderRadius: 10, fontSize: 16 }}>
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span className="tag mono">rev {s.revision}</span>
+                  <span className="tag cobalt">{s.version_count ?? 1} 版</span>
+                  <span className="dir-arrow" style={{ width: 28, height: 28 }}>
+                    <ArrowRight />
                   </span>
                 </div>
               </div>
 
-              <div className="relative mt-4">
-                <div className="font-display text-[17px] font-extrabold tracking-[-0.025em] group-hover:text-brand-600">{s.name}</div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
-                  <span className="rounded-full bg-black/[0.035] px-2 py-0.5 font-semibold">{s.workspace_name}</span>
-                  <span>{s.visibility}</span>
+              <div style={{ marginTop: 14 }}>
+                <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-.025em" }}>{s.name}</div>
+                <div style={{ marginTop: 5, display: "flex", alignItems: "center", gap: 8, fontSize: 10.5, color: "var(--ink-muted)" }}>
+                  <span className="tag" style={{ height: 20 }}>{s.workspace_name}</span>
+                  <span className="font-mono text-[9.5px]">{s.visibility}</span>
                 </div>
-                <p className="mt-2.5 line-clamp-2 min-h-[34px] text-xs leading-relaxed text-ink-muted">{s.description || "暂无描述"}</p>
+                <p style={{ marginTop: 10, minHeight: 34, fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-muted)" }}>{s.description || "暂无描述"}</p>
               </div>
 
-              <div className="relative mt-4 grid grid-cols-3 gap-2 border-t border-black/[0.05] pt-4 text-center">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line-soft)", gap: 8 }}>
                 <div>
-                  <div className="font-display text-base font-extrabold tabular-nums">{s.file_count}</div>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">文件</div>
+                  <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{s.file_count}</div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>文件</div>
                 </div>
                 <div>
-                  <div className="font-display text-base font-extrabold tabular-nums">{s.agent_count}</div>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">Agent</div>
+                  <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{s.enabled_agent_count ?? s.agent_count}/{s.agent_count}</div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>AGENT</div>
                 </div>
                 <div>
-                  <div className="font-display text-base font-extrabold tabular-nums">{s.version_count ?? 1}</div>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">版本</div>
+                  <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{formatNumber(s.line_count ?? 0)}</div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>行数</div>
                 </div>
               </div>
-              <div className="relative mt-3 flex items-center justify-between gap-2 text-[10px] text-ink-faint">
-                <span className="truncate">创建者 {s.creator_name ?? "-"} · {formatNumber(s.line_count ?? 0)} 行 · {formatBytes(s.total_bytes ?? 0)}</span>
+              <div style={{ marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-faint)" }}>
+                <span className="truncate">{s.creator_name ?? "-"} · {formatBytes(s.total_bytes ?? 0)}</span>
                 <span className="shrink-0">更新于 {relativeTime(s.updated_at)}</span>
               </div>
             </Link>
           ))}
           {!items.length && (
-            <div className="col-span-full flex flex-col items-center gap-2 rounded-[32px] border border-dashed border-black/10 bg-white/50 py-16 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm"><Sparkles className="h-4 w-4 text-ink-faint" /></div>
-              <span className="text-sm text-ink-muted">没有匹配的 Skill</span>
-            </div>
+            <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的 Skill</div>
           )}
         </div>
       )}
+
+      <NoteStrip lead="说明" items={["Skill 列表为只读资产视图：主内容、附加文件、版本与绑定 Agent 均来自只读视图。", "内容体量为主内容与附加文件之和。"]} />
+      <PageFoot left="ATLAS / SKILLS" right="READ ONLY" />
     </div>
   );
 }

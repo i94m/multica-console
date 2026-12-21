@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
     <div className="relative w-full overflow-auto scrollbar-thin">
-      <table ref={ref} className={cn("w-full caption-bottom border-separate border-spacing-0 text-sm", className)} {...props} />
+      <table ref={ref} className={cn("w-full caption-bottom border-separate border-spacing-0 text-xs", className)} {...props} />
     </div>
   ),
 );
@@ -26,11 +26,7 @@ TableBody.displayName = "TableBody";
 
 const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
   ({ className, ...props }, ref) => (
-    <tr
-      ref={ref}
-      className={cn("group transition-colors hover:bg-black/[0.02]", className)}
-      {...props}
-    />
+    <tr ref={ref} className={cn("group transition-colors hover:bg-[rgba(18,19,24,0.018)]", className)} {...props} />
   ),
 );
 TableRow.displayName = "TableRow";
@@ -40,7 +36,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        "h-10 whitespace-nowrap border-b border-black/[0.06] px-4 text-left align-middle text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint first:pl-6 last:pr-6",
+        "h-9 whitespace-nowrap border-b border-line bg-paper px-3 text-left align-middle font-mono text-[8.5px] font-semibold uppercase tracking-[0.1em] text-ink-faint first:pl-4 last:pr-4",
         className,
       )}
       {...props}
@@ -53,7 +49,10 @@ const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<
   ({ className, ...props }, ref) => (
     <td
       ref={ref}
-      className={cn("border-b border-black/[0.045] px-4 py-3.5 align-middle first:pl-6 last:pr-6 group-last:border-0", className)}
+      className={cn(
+        "border-b border-line-soft px-3 py-3 align-middle text-xs first:pl-4 last:pr-4 group-last:border-0",
+        className,
+      )}
       {...props}
     />
   ),

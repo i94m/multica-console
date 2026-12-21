@@ -4,70 +4,70 @@
 
 @layer base {
   :root {
-    /* ---- Design tokens (light mode only) ---- */
-    --canvas: #F4F4EF;
+    /* Atlas · Paper / Ink / Ultramarine */
+    --canvas: #F5F5F1;
+    --paper: #FAFAF7;
     --surface: #FFFFFF;
-    --surface-subtle: rgba(17, 19, 24, 0.03);
-    --surface-hover: rgba(17, 19, 24, 0.045);
-    --line: rgba(17, 19, 24, 0.08);
-    --line-strong: rgba(17, 19, 24, 0.12);
+    --line: rgba(18, 19, 24, 0.10);
+    --line-soft: rgba(18, 19, 24, 0.065);
+    --line-strong: rgba(18, 19, 24, 0.16);
+    --ink: #121318;
+    --ink-soft: #2E3037;
+    --ink-muted: #61646E;
+    --ink-faint: #8D9099;
+    --cobalt: #2F4BFF;
+    --cobalt-600: #1F36DB;
+    --cobalt-700: #1A2CB0;
+    --cobalt-50: #EEF1FF;
+    --cobalt-100: #DCE2FF;
+    --lime: #D9F25F;
+    --teal: #0E9E8A;
+    --teal-50: #E8F8F5;
+    --amber: #C67A06;
+    --amber-50: #FCF3E4;
+    --rose: #C94F7C;
+    --rose-50: #FCEEF3;
+    --violet: #6E5AE8;
+    --violet-50: #F0EDFF;
+    --sky: #2C8FE0;
+    --sky-50: #EAF4FD;
+    --positive: #0B7A53;
+    --positive-bg: #EAF7F0;
+    --warning: #9A5B0B;
+    --warning-bg: #FCF3E4;
+    --danger: #B42318;
+    --danger-bg: #FDEDEA;
+    --radius-panel: 16px;
+    --radius-hero: 18px;
+    --radius-ctl: 9px;
+    --radius-tag: 6px;
+    --shadow-panel: 0 1px 2px rgba(18, 19, 24, 0.03);
+    --shadow-float: 0 16px 40px -28px rgba(18, 19, 24, 0.28);
+    --shadow-login: 0 2px 4px rgba(18, 19, 24, 0.03), 0 28px 56px -36px rgba(18, 19, 24, 0.26);
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: "Manrope Variable", "Manrope", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 
-    --ink: #111318;
-    --ink-soft: #2F323B;
-    --ink-muted: #666976;
-    --ink-faint: #8F919D;
-
-    --brand-50: #EEF0FF;
-    --brand-100: #E0E3FF;
-    --brand-200: #C7CCFF;
-    --brand-400: #7F86FF;
-    --brand-500: #5B5BF5;
-    --brand-600: #4A45E0;
-    --brand-700: #3D37BD;
-
-    --positive: #047857;
-    --positive-bg: #ECFDF5;
-    --positive-line: rgba(4, 120, 87, 0.16);
-    --warning: #B45309;
-    --warning-bg: #FFFBEB;
-    --danger: #B91C1C;
-    --danger-bg: #FEF2F2;
-
-    --surface-brand: linear-gradient(135deg, #EEF0FF 0%, #FFFFFF 46%, #F0FBF7 100%);
-    --surface-brand-border: rgba(91, 91, 245, 0.14);
-
-    --chart-grid: rgba(17, 19, 24, 0.06);
-    --chart-axis: #8F919D;
-    --chart-line: #5B5BF5;
-    --chart-line-2: #14B8A6;
-    --chart-line-3: #F59E0B;
-    --chart-fill: linear-gradient(180deg, rgba(91, 91, 245, 0.28) 0%, rgba(20, 184, 166, 0.08) 60%, rgba(20, 184, 166, 0) 100%);
-
-    --shadow-soft: 0 1px 2px rgba(17, 19, 24, 0.04), 0 12px 32px -16px rgba(17, 19, 24, 0.14);
-    --shadow-lift: 0 2px 4px rgba(17, 19, 24, 0.04), 0 24px 48px -24px rgba(17, 19, 24, 0.18);
-    --shadow-nav: 0 14px 44px -24px rgba(17, 19, 24, 0.24);
-
-    /* ---- shadcn-style semantic tokens ---- */
-    --background: 60 14% 94%;
-    --foreground: 225 15% 8%;
+    /* shadcn-style semantic tokens */
+    --background: 60 11% 95%;
+    --foreground: 228 11% 8%;
     --card: 0 0% 100%;
-    --card-foreground: 225 15% 8%;
+    --card-foreground: 228 11% 8%;
     --popover: 0 0% 100%;
-    --popover-foreground: 225 15% 8%;
-    --primary: 239 90% 66%;
+    --popover-foreground: 228 11% 8%;
+    --primary: 232 100% 59%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 60 10% 92%;
-    --secondary-foreground: 225 15% 12%;
-    --muted: 60 10% 92%;
-    --muted-foreground: 225 8% 46%;
-    --accent: 60 12% 90%;
-    --accent-foreground: 225 15% 12%;
-    --destructive: 4 86% 58%;
+    --secondary: 60 8% 93%;
+    --secondary-foreground: 228 11% 12%;
+    --muted: 60 8% 93%;
+    --muted-foreground: 225 5% 40%;
+    --accent: 60 10% 91%;
+    --accent-foreground: 228 11% 12%;
+    --destructive: 4 74% 40%;
     --destructive-foreground: 0 0% 100%;
-    --border: 225 12% 90%;
-    --input: 225 12% 87%;
-    --ring: 239 90% 66%;
-    --radius: 0.9rem;
+    --border: 225 8% 90%;
+    --input: 225 8% 87%;
+    --ring: 232 100% 59%;
+    --radius: 0.6rem;
     --sidebar: 225 20% 9%;
     --sidebar-foreground: 60 15% 94%;
     --sidebar-muted: 225 8% 62%;
@@ -86,14 +86,14 @@
 
   body {
     @apply bg-canvas text-ink antialiased;
-    font-family: "Manrope Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: var(--sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.011em;
   }
 
   ::selection {
-    background: #d7f26d;
-    color: #111318;
+    background: var(--lime);
+    color: var(--ink);
   }
 }
 
@@ -103,7 +103,7 @@
     height: 6px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(17, 19, 24, 0.16);
+    background: rgba(18, 19, 24, 0.16);
     border-radius: 9999px;
   }
   .tabular-nums {
@@ -111,27 +111,6 @@
   }
   .text-balance {
     text-wrap: balance;
-  }
-  .glass {
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  }
-  .grain {
-    background-image: radial-gradient(rgba(17, 19, 24, 0.055) 0.6px, transparent 0.6px);
-    background-size: 14px 14px;
-  }
-  .login-dots {
-    background-image: radial-gradient(circle, rgba(91, 91, 245, 0.55) 1px, transparent 1px);
-    background-size: 24px 24px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 78%);
-  }
-  .text-gradient-brand {
-    background: linear-gradient(90deg, #4A45E0, #14B8A6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
   }
   .hide-scrollbar::-webkit-scrollbar {
     display: none;

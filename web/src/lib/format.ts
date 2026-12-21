@@ -16,6 +16,32 @@ export function formatTokens(n: number | null | undefined): string {
   return formatCompact(n);
 }
 
+export function splitCompact(n: number | null | undefined): { num: string; unit?: string } {
+  if (!n) return { num: "0" };
+  const abs = Math.abs(n);
+  if (abs >= 1_0000_0000) return { num: (n / 1_0000_0000).toFixed(2).replace(/\.00$/, ""), unit: "亿" };
+  if (abs >= 10_000) return { num: (n / 10_000).toFixed(1).replace(/\.0$/, ""), unit: "万" };
+  return { num: new Intl.NumberFormat("zh-CN").format(n) };
+}
+
+/** Fill a daily series so the chart always spans the full requested window. */
+export function fillDailySeries<T extends { date: string }>(series: T[] | undefined | null, days: number, empty: () => T): T[] {
+  const list = Array.isArray(series) ? series : [];
+  if (!list.length) return [];
+  const last = list[list.length - 1]?.date;
+  if (!last) return list;
+  const byDate = new Map(list.map((r) => [r.date, r]));
+  const end = new Date(`${last}T00:00:00Z`);
+  if (Number.isNaN(end.getTime())) return list;
+  const out: T[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(end.getTime() - i * 86400000);
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    out.push(byDate.get(key) ?? ({ ...empty(), date: key } as T));
+  }
+  return out;
+}
+
 export function formatUSD(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "$0.00";
   if (n > 0 && n < 0.01) return "$" + n.toFixed(4);
