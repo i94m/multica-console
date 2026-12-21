@@ -11,21 +11,26 @@ body{
   letter-spacing:-.011em;
   -webkit-font-smoothing:antialiased;
   position:relative;
+  isolation:isolate;
 }
-/* blueprint grid + single subtle cobalt wash — no blobs */
+/* blueprint grid over a soft full-page gradient wash */
 body::before{
   content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
   background-image:
     linear-gradient(to right, var(--hover) 1px, transparent 1px),
     linear-gradient(to bottom, var(--hover) 1px, transparent 1px);
   background-size:32px 32px;
-  -webkit-mask-image:linear-gradient(to bottom, #000 0, transparent 360px);
-  mask-image:linear-gradient(to bottom, #000 0, transparent 360px);
+  background-position:0 62px;
+  -webkit-mask-image:linear-gradient(to bottom, #000 0, transparent 480px);
+  mask-image:linear-gradient(to bottom, #000 0, transparent 480px);
 }
 body::after{
   content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
-  background:radial-gradient(760px 280px at 82% -80px, rgba(47,75,255,.075), transparent 70%),
-             radial-gradient(600px 240px at -5% 0, rgba(14,158,138,.05), transparent 70%);
+  background:
+    radial-gradient(72vw 70vh at 8% -8%, color-mix(in srgb, var(--teal) 12%, transparent), transparent 72%),
+    radial-gradient(60vw 65vh at 98% 4%, color-mix(in srgb, var(--cobalt) 18%, transparent), transparent 72%),
+    radial-gradient(85vw 55vh at 55% 112%, color-mix(in srgb, var(--cobalt) 9%, transparent), transparent 75%),
+    linear-gradient(160deg, color-mix(in srgb, var(--paper) 65%, var(--canvas)) 0%, var(--canvas) 48%, color-mix(in srgb, var(--paper) 35%, var(--canvas)) 100%);
 }
 a{color:inherit;text-decoration:none}
 button{font-family:inherit}
@@ -577,6 +582,7 @@ a.dir-row:last-child{border-bottom:0;border-radius:0 0 16px 16px}
 }
 @media (max-width:767px){
   .wrap{padding:18px 14px 48px}
+  body::before{background-position:0 100px}
   .topbar-inner{height:58px;padding:0 14px;gap:10px}
   .topbar-inner .tabs{display:none}
   .topbar-inner .top-right{gap:8px}
