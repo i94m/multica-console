@@ -97,7 +97,7 @@ export default function SkillsPage() {
                   <span className="tag" style={{ height: 20 }}>{s.workspace_name}</span>
                   <span className="font-mono text-[9.5px]">{s.visibility}</span>
                 </div>
-                <p style={{ marginTop: 10, minHeight: 34, fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-muted)" }}>{s.description || "暂无描述"}</p>
+                <p className="line-clamp-2 break-words" style={{ marginTop: 10, height: "3.2em", fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-muted)" }} title={s.description || "暂无描述"}>{s.description || "暂无描述"}</p>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line-soft)", gap: 8 }}>

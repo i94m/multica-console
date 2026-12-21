@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, LayoutDashboard, Trophy, ChartNoAxesCombined, PanelsTopLeft, Users, Bot, Sparkles, Server } from "lucide-react";
 import { useAuth } from "@/auth";
 import { apiGet, apiPost } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -27,14 +27,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const navItems = [
-  { to: "/", label: "概览", end: true },
-  { to: "/rankings", label: "排行榜" },
-  { to: "/usage", label: "用量" },
-  { to: "/workspaces", label: "工作区" },
-  { to: "/users", label: "用户" },
-  { to: "/agents", label: "Agent" },
-  { to: "/skills", label: "Skill" },
-  { to: "/runtimes", label: "运行时" },
+  { to: "/", label: "概览", icon: LayoutDashboard, end: true },
+  { to: "/rankings", label: "排行榜", icon: Trophy },
+  { to: "/usage", label: "用量", icon: ChartNoAxesCombined },
+  { to: "/workspaces", label: "工作区", icon: PanelsTopLeft },
+  { to: "/users", label: "用户", icon: Users },
+  { to: "/agents", label: "Agent", icon: Bot },
+  { to: "/skills", label: "Skill", icon: Sparkles },
+  { to: "/runtimes", label: "运行时", icon: Server },
 ];
 
 function NavLinks() {
@@ -42,6 +42,7 @@ function NavLinks() {
     <>
       {navItems.map((item) => (
         <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
+          <item.icon aria-hidden="true" />
           {item.label}
         </NavLink>
       ))}

@@ -35,7 +35,7 @@ export default function AgentsPage() {
         eyebrow="AGENTS"
         suffix={`${items.length} 个 Agent`}
         title="Agent"
-        description="全部 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。"
+        description="用户 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。"
         actions={
           <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
@@ -109,10 +109,12 @@ export default function AgentsPage() {
             <Link key={a.id} to={`/agents/${a.id}`} className="dir-row">
               <div className="dir-id">
                 <Avatar name={a.name} size="lg" status={a.archived_at ? "offline" : a.status === "working" ? "working" : "idle"} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                    <div className="dir-name">{a.name}</div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="dir-name min-w-0 flex-1 truncate" title={a.name}>{a.name}</div>
+                    <span className="shrink-0">
                     <StatusBadge status={a.archived_at ? "archived" : a.status} />
+                    </span>
                   </div>
                   <div className="dir-meta">
                     <span className="pill-tag">{a.workspace_name}</span>

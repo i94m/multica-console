@@ -7,6 +7,7 @@ import { formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relat
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClientTypeBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
@@ -14,6 +15,7 @@ import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 export default function UsersPage() {
   const { data, loading, error, reload } = useFetch<any>("/api/users");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("activity");
 
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
@@ -23,6 +25,15 @@ export default function UsersPage() {
     if (!search) return true;
     const s = search.toLowerCase();
     return u.name?.toLowerCase().includes(s) || u.email?.toLowerCase().includes(s);
+  }).sort((a: any, b: any) => {
+    const lastActive = (u: any) => Date.parse(u.last_active_at ?? "") || 0;
+    if (sort === "client") {
+      const clientRank = (u: any) => u.last_client_type === "desktop" ? 0 : u.last_client_type === "web" ? 1 : 2;
+      return clientRank(a) - clientRank(b) || lastActive(b) - lastActive(a) || String(a.id).localeCompare(String(b.id));
+    }
+    const metric = sort === "tokens" ? "tokens_30d" : "active_days_30d";
+    const difference = (Number(b[metric]) || 0) - (Number(a[metric]) || 0);
+    return difference || lastActive(b) - lastActive(a) || String(a.id).localeCompare(String(b.id));
   });
   const sum = (k: string) => all.reduce((acc: number, u: any) => acc + (Number(u[k]) || 0), 0);
   const active = all.filter((u: any) => u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 30 * 86400000).length;
@@ -43,6 +54,16 @@ export default function UsersPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
               <Input className="w-[210px] pl-8" aria-label="搜索用户" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger className="w-[180px]" aria-label="用户排序">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="activity">活跃度从高到低</SelectItem>
+                <SelectItem value="tokens">Token 用量从高到低</SelectItem>
+                <SelectItem value="client">客户端：桌面端优先</SelectItem>
+              </SelectContent>
+            </Select>
             <RefreshButton loading={loading} error={error} onRefresh={reload} />
           </>
         }
@@ -127,7 +148,7 @@ export default function UsersPage() {
         )}
       </section>
 
-      <NoteStrip lead="说明" items={["用户 Token 按任务发起人归因。"]} />
+      <NoteStrip lead="说明" items={["活跃度按近 30 天活跃天数排序，同天数按最近活跃时间排序。", "Token 排序使用近 30 天用量，按任务发起人归因。", "客户端按最近使用的桌面端、Web、其他或未知排序，同类按最近活跃时间排序。"]} />
       <PageFoot left="ATLAS / DIRECTORY · 用户" />
     </div>
   );

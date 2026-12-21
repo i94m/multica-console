@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { buildQuery } from "@/lib/api";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import {
@@ -34,7 +35,7 @@ import {
   splitCompact,
 } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ChartTooltip, categoryColor, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegBar, TickMeter } from "@/components/atlas";
@@ -49,7 +50,10 @@ const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
 
 export default function OverviewPage() {
   const [days, setDays] = useState(7);
-  const { data, loading, error, reload } = useFetch<any>(`/api/overview?days=${days}`);
+  const [workspaceId, setWorkspaceId] = useState("");
+  const workspaces = useFetch<{ items: { id: string; name: string }[] }>("/api/workspaces");
+  const workspaceName = workspaces.data?.items.find((w) => w.id === workspaceId)?.name;
+  const { data, loading, error, reload } = useFetch<any>(`/api/overview${buildQuery({ days, workspace_id: workspaceId })}`);
 
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
@@ -107,7 +111,7 @@ export default function OverviewPage() {
       <PageHeader
         index="01"
         eyebrow="OVERVIEW"
-        suffix={`近 ${days} 天`}
+        suffix={`${workspaceName || "全部工作区"} · 近 ${days} 天`}
         title="数据概览"
         description="Multica 实例的 Token 流动、任务执行与运行节点，一屏掌握。"
         actions={
@@ -117,6 +121,15 @@ export default function OverviewPage() {
                 <Trophy className="h-3.5 w-3.5" /> 查看排行榜
               </Link>
             </Button>
+            <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
+              <SelectTrigger className="w-[160px]" aria-label="工作区筛选" disabled={workspaces.loading}>
+                <SelectValue placeholder="全部工作区" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+                {workspaces.data?.items.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
             <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
               <SelectTrigger className="w-[104px]">
                 <SelectValue placeholder="时间范围" />
@@ -251,8 +264,8 @@ export default function OverviewPage() {
           </div>
           <div className="side-block asset-block">
             <div className="asset-head">
-              <h2 className="side-title">实例资产</h2>
-              <span className="asset-eyebrow" lang="en">INSTANCE</span>
+              <h2 className="side-title">{workspaceId ? "工作区资产" : "实例资产"}</h2>
+              <span className="asset-eyebrow" lang="en">{workspaceId ? "WORKSPACE" : "INSTANCE"}</span>
             </div>
             <div className="asset-grid">
               {assetCells.map((c) => (
@@ -310,7 +323,7 @@ export default function OverviewPage() {
           value={formatNumber(active_users?.["7d"] ?? 0)}
           sub={
             <>
-              近 7 天活跃 · 近 30 天 <b>{formatNumber(active_users?.["30d"] ?? 0)}</b> 人
+              {workspaceId ? "成员近 7 天客户端活跃" : "近 7 天活跃"} · 近 30 天 <b>{formatNumber(active_users?.["30d"] ?? 0)}</b> 人
             </>
           }
         />
@@ -322,7 +335,7 @@ export default function OverviewPage() {
           <div className="panel-head">
             <div>
               <div className="panel-title">Issue 完成度</div>
-              <div className="panel-sub">全部工作区当前 Issue 状态分布</div>
+              <div className="panel-sub">{workspaceName || "全部工作区"}当前 Issue 状态分布</div>
             </div>
             <span className="tag mono">{formatNumber(issueTotal)} TOTAL</span>
           </div>
@@ -430,8 +443,8 @@ export default function OverviewPage() {
 
       {/* Charts row */}
       <section className="row">
-        <div className="panel panel-pad col-7">
-          <div className="panel-head" style={{ marginBottom: 10 }}>
+        <div className="panel panel-pad col-7 task-trend-panel">
+          <div className="panel-head" style={{ marginBottom: 12 }}>
             <div>
               <div className="panel-title">任务趋势</div>
               <div className="panel-sub">按创建日期统计成功、失败与取消任务</div>
@@ -451,18 +464,20 @@ export default function OverviewPage() {
               </span>
             </div>
           </div>
-          <div style={{ height: 200 }}>
+          <div className="task-trend-chart">
+            <div className="task-trend-chart-inner">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ left: 0, right: 6, top: 6, bottom: 0 }} barCategoryGap="26%">
+              <BarChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }} barCategoryGap="26%">
                 <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
-                <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={30} />
+                <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} height={24} tickMargin={8} />
+                <YAxis allowDecimals={false} tickFormatter={formatCompact} tick={axisTick} axisLine={false} tickLine={false} width={36} tickMargin={6} />
                 <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--hover)" }} />
                 <Bar dataKey="tasks_completed" name="成功" stackId="a" fill="var(--status-success)" isAnimationActive={false} />
                 <Bar dataKey="tasks_failed" name="失败" stackId="a" fill="var(--status-failure)" isAnimationActive={false} />
                 <Bar dataKey="tasks_cancelled" name="取消" stackId="a" fill="var(--neutral-mark)" radius={[1.5, 1.5, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
@@ -584,7 +599,7 @@ export default function OverviewPage() {
             <div className="panel-head" style={{ marginBottom: 8 }}>
               <div>
                 <div className="panel-title">系统状态</div>
-                <div className="panel-sub">运行与汇总延迟</div>
+                <div className="panel-sub">实例级运行与汇总延迟</div>
               </div>
               <span className="sys-status">
                 <i />

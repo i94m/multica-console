@@ -50,7 +50,7 @@ const breakdownTabs = [
 
 export default function UsagePage() {
   const [mainTab, setMainTab] = useState("usage");
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(7);
   const [workspaceId, setWorkspaceId] = useState("");
   const [provider, setProvider] = useState("");
   const [model, setModel] = useState("");

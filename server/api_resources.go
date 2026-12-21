@@ -41,7 +41,7 @@ func scanWorkspace(rows interface{ Scan(...any) error }) (workspaceRow, error) {
 
 func (s *Server) handleWorkspaces(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	rows, err := s.roDB.Query(ctx, workspaceSelect+` ORDER BY created_at`)
+	rows, err := s.roDB.Query(ctx, workspaceSelect+` ORDER BY member_count DESC, created_at ASC, id`)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "加载工作区失败")
 		return
@@ -571,7 +571,7 @@ ORDER BY created_at DESC LIMIT 20`, id); err == nil {
 
 func (s *Server) handleAgents(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	where := []string{"1=1"}
+	where := []string{"kind = 'user'"}
 	args := []any{}
 	if ws := uuidParamOrEmpty(r, "workspace_id"); ws != "" {
 		args = append(args, ws)

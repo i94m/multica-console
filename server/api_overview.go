@@ -1,13 +1,57 @@
 package main
 
 import (
+	"context"
+	"github.com/jackc/pgx/v5"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	days := parseDaysDefault(r, 7)
+	workspaceID := strings.TrimSpace(r.URL.Query().Get("workspace_id"))
+	// Scope every overview query through filtered CTEs; system views remain global.
+	if workspaceID != "" {
+		var exists bool
+		if err := s.roDB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM console_ro.workspaces WHERE id::text=$1)`, workspaceID).Scan(&exists); err != nil {
+			writeError(w, http.StatusInternalServerError, "加载工作区失败")
+			return
+		}
+		if !exists {
+			writeError(w, http.StatusBadRequest, "工作区不存在")
+			return
+		}
+	}
+	// The workspace value is bound as the last parameter, never interpolated.
+	scopeQuery := func(sql string, args []any) (string, []any) {
+		if workspaceID == "" {
+			return sql, args
+		}
+		param := "$" + strconv.Itoa(len(args)+1)
+		ctes := []string{}
+		for _, view := range []string{"agents", "skills", "issues", "projects", "runtimes", "docs", "comments", "chat_sessions", "attachments", "tasks", "usage_events", "members"} {
+			ctes = append(ctes, view+" AS (SELECT * FROM console_ro."+view+" WHERE workspace_id::text="+param+")")
+			sql = strings.ReplaceAll(sql, "console_ro."+view, view)
+		}
+		ctes = append(ctes, "workspaces AS (SELECT * FROM console_ro.workspaces WHERE id::text="+param+")",
+			"users AS (SELECT * FROM console_ro.users WHERE id IN (SELECT user_id FROM members))",
+			"client_usage_daily AS (SELECT * FROM console_ro.client_usage_daily WHERE user_id IN (SELECT user_id FROM members))")
+		for _, view := range []string{"workspaces", "users", "client_usage_daily"} {
+			sql = strings.ReplaceAll(sql, "console_ro."+view, view)
+		}
+		return "WITH " + strings.Join(ctes, ",") + " " + sql, append(args, workspaceID)
+	}
+	queryRow := func(ctx context.Context, sql string, args ...any) pgx.Row {
+		sql, args = scopeQuery(sql, args)
+		return s.roDB.QueryRow(ctx, sql, args...)
+	}
+	query := func(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+		sql, args = scopeQuery(sql, args)
+		return s.roDB.Query(ctx, sql, args...)
+	}
 
 	var counts struct {
 		Users           int   `json:"users"`
@@ -27,7 +71,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		Attachments     int   `json:"attachments"`
 		AttachmentBytes int64 `json:"attachment_bytes"`
 	}
-	err := s.roDB.QueryRow(ctx, `
+	err := queryRow(ctx, `
 SELECT
   (SELECT count(*) FROM console_ro.users WHERE deleted_at IS NULL)::int,
   (SELECT count(*) FROM console_ro.workspaces)::int,
@@ -56,7 +100,7 @@ SELECT
 
 	tasksStats := func(d int) map[string]any {
 		var total, completed, failed, cancelled, active int
-		_ = s.roDB.QueryRow(ctx, `
+		_ = queryRow(ctx, `
 SELECT count(*)::int,
  count(*) FILTER (WHERE status = 'completed')::int,
  count(*) FILTER (WHERE status = 'failed')::int,
@@ -75,12 +119,12 @@ FROM console_ro.tasks WHERE created_at >= now() - make_interval(days => $1)`, d)
 	}
 
 	var active7, active30 int
-	_ = s.roDB.QueryRow(ctx, `
+	_ = queryRow(ctx, `
 SELECT
  (SELECT count(DISTINCT user_id) FROM console_ro.client_usage_daily WHERE activity_date >= current_date - 6)::int,
  (SELECT count(DISTINCT user_id) FROM console_ro.client_usage_daily WHERE activity_date >= current_date - 29)::int`).Scan(&active7, &active30)
 
-	f := usageFilter{Days: days}
+	f := usageFilter{Days: days, WorkspaceID: workspaceID}
 	models, err := usageByModel(ctx, s.roDB, f)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "加载用量失败")
@@ -96,7 +140,7 @@ SELECT
 
 	// Daily task stats and active users for the trend chart.
 	taskByDay := map[string][4]int{}
-	if rows, err := s.roDB.Query(ctx, `
+	if rows, err := query(ctx, `
 SELECT (created_at AT TIME ZONE 'UTC')::date::text,
  count(*)::int,
  count(*) FILTER (WHERE status = 'completed')::int,
@@ -114,7 +158,7 @@ GROUP BY 1`, days); err == nil {
 		rows.Close()
 	}
 	activeByDay := map[string]int{}
-	if rows, err := s.roDB.Query(ctx, `
+	if rows, err := query(ctx, `
 SELECT activity_date::text, count(DISTINCT user_id)::int
 FROM console_ro.client_usage_daily WHERE activity_date >= current_date - ($1::int - 1)
 GROUP BY 1`, days); err == nil {
@@ -146,7 +190,7 @@ GROUP BY 1`, days); err == nil {
 	}
 
 	topAgents := make([]map[string]any, 0)
-	if rows, err := s.roDB.Query(ctx, `
+	if rows, err := query(ctx, `
 SELECT a.id::text, a.name, a.workspace_name,
  COALESCE(t.total,0)::int, COALESCE(t.completed,0)::int, COALESCE(t.failed,0)::int, COALESCE(t.cancelled,0)::int,
  COALESCE(u.tokens,0)::bigint
@@ -188,7 +232,7 @@ LIMIT 8`, days); err == nil {
 	}
 
 	failures := make([]map[string]any, 0)
-	if rows, err := s.roDB.Query(ctx, `
+	if rows, err := query(ctx, `
 SELECT COALESCE(NULLIF(failure_reason, ''), '未知原因') AS reason, count(*)::int
 FROM console_ro.tasks
 WHERE status = 'failed' AND created_at >= now() - make_interval(days => $1)
@@ -204,7 +248,7 @@ GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, days); err == nil {
 	}
 
 	runtimeStatus := make([]map[string]any, 0)
-	if rows, err := s.roDB.Query(ctx, `SELECT status, count(*)::int FROM console_ro.runtimes GROUP BY 1 ORDER BY 2 DESC`); err == nil {
+	if rows, err := query(ctx, `SELECT status, count(*)::int FROM console_ro.runtimes GROUP BY 1 ORDER BY 2 DESC`); err == nil {
 		for rows.Next() {
 			var status string
 			var count int
@@ -234,7 +278,7 @@ FROM console_ro.rollup_state ORDER BY id LIMIT 1`).Scan(&watermark, &lastFinishe
 	_ = s.roDB.QueryRow(ctx, `SELECT pg_database_size(current_database())::bigint`).Scan(&dbSize)
 
 	issueByCategory := make([]map[string]any, 0)
-	if rows, err := s.roDB.Query(ctx, `
+	if rows, err := query(ctx, `
 SELECT status_category, count(*)::int FROM console_ro.issues GROUP BY 1 ORDER BY 2 DESC`); err == nil {
 		for rows.Next() {
 			var category string
@@ -250,7 +294,7 @@ SELECT status_category, count(*)::int FROM console_ro.issues GROUP BY 1 ORDER BY
 		doneRate = float64(counts.IssuesDone) / float64(counts.Issues)
 	}
 	var memberComments, agentComments int
-	_ = s.roDB.QueryRow(ctx, `
+	_ = queryRow(ctx, `
 SELECT count(*) FILTER (WHERE author_type = 'member')::int,
  count(*) FILTER (WHERE author_type = 'agent')::int
 FROM console_ro.comments WHERE deleted_at IS NULL`).Scan(&memberComments, &agentComments)
