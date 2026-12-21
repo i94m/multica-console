@@ -72,3 +72,7 @@ go run ./server
 - 本控制台为只读系统，不提供修改 Multica 工作区、用户、Agent 或 Skill 的操作。
 - 读取层通过视图隔离，Multica 升级后如有表结构变更，仅需检查/更新 `deploy/views.sql`。
 - 成本估算优先使用 Provider 上报值 `cost_usd_ticks`，否则使用 Multica 公开价目表；订阅套餐模型可能无公开价格，会在界面标注为未定价。
+
+## 部署手册
+
+完整的跨服务器部署步骤见 [`DEPLOYMENT.md`](./DEPLOYMENT.md)。
