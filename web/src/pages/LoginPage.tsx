@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
+import { toast } from "sonner";
 import { apiPost } from "@/lib/api";
 import type { AdminUser } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import ThemeMenu from "@/components/ThemeMenu";
 
 function smoothPath(pts: [number, number][]) {
@@ -44,17 +44,15 @@ const LOGIN_CHART = (() => {
 export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
   const form = useForm({ defaultValues: { username: "", password: "" } });
   const [showPwd, setShowPwd] = useState(false);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async ({ username, password }: { username: string; password: string }) => {
-    setError("");
     setBusy(true);
     try {
       const user = await apiPost<AdminUser>("/api/auth/login", { username, password });
       onLogin(user);
     } catch (err: any) {
-      setError(err?.message ?? "登录失败");
+      toast.error(err?.message ?? "登录失败");
     } finally {
       setBusy(false);
     }
@@ -63,6 +61,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
   return (
     <div className="login-page">
       <aside className="login-aside">
+        <div className="login-ambient" aria-hidden="true" />
         <div className="login-brand">
           <span className="brand-mark">M</span>
           <span className="brand-copy">
@@ -86,70 +85,86 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
             <p>跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。</p>
           </div>
 
-          <div className="preview">
-            <div className="preview-panel">
-              <div className="preview-top">
-                <div className="preview-dots">
-                  <i className="on" />
-                  <i />
-                  <i />
-                </div>
-                <span className="kicker" style={{ fontSize: 8.5 }}>
-                  INSTANCE / 近 30 天
-                </span>
-                <span className="pill positive" style={{ height: 20, fontSize: 9.5, padding: "0 8px" }}>
-                  <span className="dot" />
-                  运行正常
-                </span>
-              </div>
-              <div className="preview-body">
-                <div className="kicker">
-                  <span className="tick lime" />
-                  TOKEN 流量
-                </div>
-                <div className="preview-big">
-                  <span className="n">177.27</span>
-                  <span className="u">亿</span>
-                  <span className="meta">
-                    输入 2.24 亿 · 输出 2708.2 万
-                    <br />
-                    缓存读取 174.76 亿
+          <div className="preview" aria-hidden="true">
+            <div className="preview-aura" />
+            <div className="preview-frame">
+              <div className="preview-beam" />
+              <div className="preview-panel">
+                <div className="preview-top">
+                  <div className="preview-dots">
+                    <i className="on" />
+                    <i />
+                    <i />
+                  </div>
+                  <span className="kicker" style={{ fontSize: 8.5 }}>
+                    INSTANCE / 近 30 天
+                  </span>
+                  <span className="pill positive" style={{ height: 20, fontSize: 9.5, padding: "0 8px" }}>
+                    <span className="dot" />
+                    运行正常
                   </span>
                 </div>
-                <div className="preview-chart">
-                  <svg viewBox="0 0 520 96" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="loginFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    {LOGIN_CHART.grid.map((y, i) => (
-                      <line key={i} x1="0" y1={y} x2="520" y2={y} stroke="var(--line)" strokeDasharray="2 5" />
-                    ))}
-                    <line x1="0" y1={LOGIN_CHART.H - LOGIN_CHART.padB} x2="520" y2={LOGIN_CHART.H - LOGIN_CHART.padB} stroke="var(--line-strong)" />
-                    <path d={LOGIN_CHART.area} fill="url(#loginFill)" />
-                    <path d={LOGIN_CHART.line} fill="none" stroke="var(--cobalt)" strokeWidth="2" strokeLinecap="round" />
-                    <rect x={LOGIN_CHART.last[0] - 3.5} y={LOGIN_CHART.last[1] - 3.5} width="7" height="7" rx="1.5" fill="var(--lime)" stroke="var(--on-lime)" strokeWidth="1.2" />
-                  </svg>
-                </div>
-                <div className="preview-grid">
-                  <div className="preview-cell">
-                    <div className="k">RUNTIME 在线</div>
-                    <div className="v">
-                      18<small> / 41</small>
+                <div className="preview-body">
+                  <div className="kicker">
+                    <span className="tick lime" />
+                    TOKEN 流量
+                  </div>
+                  <div className="preview-big">
+                    <span className="n">177.27</span>
+                    <span className="u">亿</span>
+                    <span className="meta">
+                      输入 2.24 亿 · 输出 2708.2 万
+                      <br />
+                      缓存读取 174.76 亿
+                    </span>
+                  </div>
+                  <div className="preview-chart">
+                    <svg viewBox="0 0 520 96" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="loginFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.22} />
+                          <stop offset="100%" stopColor="var(--teal)" stopOpacity={0} />
+                        </linearGradient>
+                        <linearGradient id="loginLine" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stopColor="var(--cobalt)" />
+                          <stop offset="52%" stopColor="var(--sky)" />
+                          <stop offset="100%" stopColor="var(--teal)" />
+                        </linearGradient>
+                      </defs>
+                      {LOGIN_CHART.grid.map((y, i) => (
+                        <line key={i} x1="0" y1={y} x2="520" y2={y} stroke="var(--line)" strokeDasharray="2 5" />
+                      ))}
+                      <line x1="0" y1={LOGIN_CHART.H - LOGIN_CHART.padB} x2="520" y2={LOGIN_CHART.H - LOGIN_CHART.padB} stroke="var(--line-strong)" />
+                      <path className="preview-area" d={LOGIN_CHART.area} fill="url(#loginFill)" />
+                      <path className="preview-line-glow" d={LOGIN_CHART.line} pathLength={1} fill="none" stroke="var(--cobalt)" strokeOpacity="0.2" strokeWidth="6" strokeLinecap="round" />
+                      <path className="preview-line" d={LOGIN_CHART.line} pathLength={1} fill="none" stroke="url(#loginLine)" strokeWidth="2.2" strokeLinecap="round" />
+                      <rect className="preview-dot" x={LOGIN_CHART.last[0] - 3.5} y={LOGIN_CHART.last[1] - 3.5} width="7" height="7" rx="1.5" fill="var(--lime)" stroke="var(--on-lime)" strokeWidth="1.2" />
+                    </svg>
+                    <span className="preview-pulse"><i /></span>
+                  </div>
+                  <div className="preview-grid">
+                    <div className="preview-cell">
+                      <div className="k">RUNTIME 在线</div>
+                      <div className="v">
+                        18<small> / 41</small>
+                      </div>
                     </div>
-                  </div>
-                  <div className="preview-cell">
-                    <div className="k">活跃 AGENT</div>
-                    <div className="v">35</div>
-                  </div>
-                  <div className="preview-cell">
-                    <div className="k">工作区</div>
-                    <div className="v">2</div>
+                    <div className="preview-cell">
+                      <div className="k">活跃 AGENT</div>
+                      <div className="v">35</div>
+                    </div>
+                    <div className="preview-cell">
+                      <div className="k">工作区</div>
+                      <div className="v">2</div>
+                    </div>
                   </div>
                 </div>
               </div>
+            </div>
+            <div className="preview-chip">
+              <i />
+              <span>实时聚合</span>
+              <b>30 天数据</b>
             </div>
           </div>
         </div>
@@ -227,13 +242,6 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               <FormMessage />
             </FormItem>
             )} />
-
-            {error && (
-              <Alert variant="destructive" className="login-alert">
-                <AlertCircle />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
 
             <Button className="login-submit" type="submit" disabled={busy}>
               {busy ? "登录中..." : "进入控制台"}

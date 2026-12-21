@@ -3,9 +3,19 @@ import { NavLink, Outlet } from "react-router-dom";
 import { ChevronDown, KeyRound, LogOut, LayoutDashboard, Trophy, ChartNoAxesCombined, PanelsTopLeft, Users, Bot, Sparkles, Server } from "lucide-react";
 import { useAuth } from "@/auth";
 import { apiGet, apiPost } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import ThemeMenu from "@/components/ThemeMenu";
@@ -53,9 +63,8 @@ function NavLinks() {
 export default function Layout() {
   const { user, setUser } = useAuth();
   const [pwdOpen, setPwdOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const form = useForm({ defaultValues: { current_password: "", new_password: "" } });
-  const [pwdError, setPwdError] = useState("");
-  const [pwdOk, setPwdOk] = useState("");
   const [pwdBusy, setPwdBusy] = useState(false);
 
   const logout = async () => {
@@ -68,16 +77,14 @@ export default function Layout() {
   };
 
   const changePassword = async (values: { current_password: string; new_password: string }) => {
-    setPwdError("");
-    setPwdOk("");
     setPwdBusy(true);
     try {
       await apiPost("/api/auth/change-password", values);
       apiGet("/api/auth/me").catch(() => {});
-      setPwdOk("密码已更新");
+      toast.success("密码已更新");
       form.reset();
     } catch (err: any) {
-      setPwdError(err?.message ?? "修改失败");
+      toast.error(err?.message ?? "修改失败");
     } finally {
       setPwdBusy(false);
     }
@@ -130,15 +137,13 @@ export default function Layout() {
                   <DropdownMenuItem
                     onSelect={() => {
                       setPwdOpen(true);
-                      setPwdError("");
-                      setPwdOk("");
                     }}
                   >
                     <KeyRound /> 修改密码
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => {
-                      void logout();
+                      setLogoutOpen(true);
                     }}
                     className="text-danger focus:bg-danger-50 focus:text-danger [&_svg]:text-danger"
                   >
@@ -198,16 +203,6 @@ export default function Layout() {
               <FormMessage />
             </FormItem>
             )} />
-            {pwdError && (
-              <Alert variant="destructive">
-                <AlertDescription>{pwdError}</AlertDescription>
-              </Alert>
-            )}
-            {pwdOk && (
-              <Alert variant="success">
-                <AlertDescription>{pwdOk}</AlertDescription>
-              </Alert>
-            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setPwdOpen(false)}>
                 取消
@@ -220,6 +215,27 @@ export default function Layout() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认退出登录？</AlertDialogTitle>
+            <AlertDialogDescription>退出后需要重新输入账号和密码才能进入控制台。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => {
+                setLogoutOpen(false);
+                void logout();
+              }}
+            >
+              退出登录
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
