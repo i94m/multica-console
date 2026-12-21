@@ -5,7 +5,7 @@ import { useFetch } from "@/lib/useFetch";
 import { formatDate, formatNumber, formatTokens, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { ICO_CLASS, TONE_CLASS, TONE_VAR, type Tone } from "@/lib/tone";
@@ -48,10 +48,15 @@ export default function RuntimesPage() {
         description="Agent 运行节点（Runtime）的在线状态、Provider 分布与最近心跳。"
         actions={
           <>
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-[108px]">
-              <option value="">全部状态</option>
-              <option value="online">在线</option>
-              <option value="offline">离线</option>
+            <Select value={statusFilter || SELECT_ALL} onValueChange={(v) => setStatusFilter(v === SELECT_ALL ? "" : v)}>
+              <SelectTrigger className="w-[108px]">
+                <SelectValue placeholder="全部状态" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL}>全部状态</SelectItem>
+                <SelectItem value="online">在线</SelectItem>
+                <SelectItem value="offline">离线</SelectItem>
+              </SelectContent>
             </Select>
             <Button variant="secondary" size="icon" onClick={() => { reload(); sys.reload(); }} title="刷新">
               <RefreshCw className="h-4 w-4" />

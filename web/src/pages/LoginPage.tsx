@@ -2,6 +2,10 @@ import { useState } from "react";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
 import { apiPost } from "@/lib/api";
 import type { AdminUser } from "@/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 function smoothPath(pts: [number, number][]) {
   if (pts.length < 2) return "";
@@ -184,10 +188,10 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
 
           <form className="login-form" onSubmit={submit}>
             <div className="fld">
-              <label htmlFor="login-username">用户名</label>
+              <Label htmlFor="login-username">用户名</Label>
               <div className="inp-wrap">
                 <User className="lead" strokeWidth={2} />
-                <input
+                <Input
                   id="login-username"
                   type="text"
                   placeholder="请输入用户名"
@@ -200,10 +204,10 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               </div>
             </div>
             <div className="fld">
-              <label htmlFor="login-password">密码</label>
+              <Label htmlFor="login-password">密码</Label>
               <div className="inp-wrap">
                 <Lock className="lead" strokeWidth={2} />
-                <input
+                <Input
                   id="login-password"
                   type={showPwd ? "text" : "password"}
                   placeholder="请输入管理员密码"
@@ -212,28 +216,30 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                   autoComplete="current-password"
                   required
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   className="eye"
                   onClick={() => setShowPwd((v) => !v)}
                   aria-label={showPwd ? "隐藏密码" : "显示密码"}
                 >
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                </Button>
               </div>
             </div>
 
             {error && (
-              <div className="login-alert" role="alert">
+              <Alert variant="destructive" className="login-alert">
                 <AlertCircle />
-                <span>{error}</span>
-              </div>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
-            <button className="login-submit" type="submit" disabled={busy}>
+            <Button className="login-submit" type="submit" disabled={busy}>
               {busy ? "登录中..." : "进入控制台"}
               {!busy && <ArrowRight strokeWidth={2.2} />}
-            </button>
+            </Button>
           </form>
 
           <div className="login-rule">

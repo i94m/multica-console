@@ -6,7 +6,8 @@ import { buildQuery } from "@/lib/api";
 import { formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
@@ -50,21 +51,36 @@ export default function AgentsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
           <Input className="!h-8 !rounded-[8px] !text-[11.5px] pl-8" placeholder="搜索名称 / 描述" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="!h-8 !w-[128px] !rounded-[8px] !text-[11.5px]">
-          <option value="">全部工作区</option>
-          {ws.data?.items?.map((w: any) => (
-            <option key={w.id} value={w.id}>{w.name}</option>
-          ))}
+        <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
+          <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
+            <SelectValue placeholder="全部工作区" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+            {ws.data?.items?.map((w: any) => (
+              <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
+            ))}
+          </SelectContent>
         </Select>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} className="!h-8 !w-[108px] !rounded-[8px] !text-[11.5px]">
-          <option value="">全部状态</option>
-          <option value="idle">空闲</option>
-          <option value="working">工作中</option>
+        <Select value={status || SELECT_ALL} onValueChange={(v) => setStatus(v === SELECT_ALL ? "" : v)}>
+          <SelectTrigger className="h-8 w-[108px] rounded-[8px] text-[11.5px]">
+            <SelectValue placeholder="全部状态" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_ALL}>全部状态</SelectItem>
+            <SelectItem value="idle">空闲</SelectItem>
+            <SelectItem value="working">工作中</SelectItem>
+          </SelectContent>
         </Select>
-        <Select value={archived} onChange={(e) => setArchived(e.target.value)} className="!h-8 !w-[100px] !rounded-[8px] !text-[11.5px]">
-          <option value="0">活跃</option>
-          <option value="1">已归档</option>
-          <option value="">全部</option>
+        <Select value={archived || SELECT_ALL} onValueChange={(v) => setArchived(v === SELECT_ALL ? "" : v)}>
+          <SelectTrigger className="h-8 w-[100px] rounded-[8px] text-[11.5px]">
+            <SelectValue placeholder="活跃" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="0">活跃</SelectItem>
+            <SelectItem value="1">已归档</SelectItem>
+            <SelectItem value={SELECT_ALL}>全部</SelectItem>
+          </SelectContent>
         </Select>
       </div>
 

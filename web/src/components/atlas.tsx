@@ -1,5 +1,6 @@
 import * as React from "react";
 import { toneClass, type Tone } from "@/lib/tone";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function Ribbon({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
@@ -117,13 +118,15 @@ export function SegTabs({
   onChange: (key: string) => void;
 }) {
   return (
-    <div className="subtab-mini">
-      {tabs.map((t) => (
-        <button key={t.key} type="button" className={active === t.key ? "active" : ""} onClick={() => onChange(t.key)}>
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <Tabs value={active} onValueChange={onChange} className="contents">
+      <TabsList className="subtab-mini">
+        {tabs.map((t) => (
+          <TabsTrigger key={t.key} value={t.key} className={active === t.key ? "active" : ""}>
+            {t.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }
 

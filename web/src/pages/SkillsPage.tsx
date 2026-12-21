@@ -6,7 +6,8 @@ import { buildQuery } from "@/lib/api";
 import { formatBytes, formatNumber, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 
@@ -44,11 +45,16 @@ export default function SkillsPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
           <Input className="!h-8 !rounded-[8px] !text-[11.5px] pl-8" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="!h-8 !w-[128px] !rounded-[8px] !text-[11.5px]">
-          <option value="">全部工作区</option>
-          {ws.data?.items?.map((w: any) => (
-            <option key={w.id} value={w.id}>{w.name}</option>
-          ))}
+        <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
+          <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
+            <SelectValue placeholder="全部工作区" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+            {ws.data?.items?.map((w: any) => (
+              <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         <span className="tag mono">{items.length} SKILLS</span>
       </div>

@@ -13,7 +13,8 @@ import {
   splitCompact,
 } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock, SectionTabs } from "@/components/ui/misc";
-import { Select } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/Avatar";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -299,11 +300,16 @@ export default function RankingsPage() {
             active={range}
             onChange={(k) => setRange(k as RangeKey)}
           />
-          <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="w-[132px]">
-            <option value="">全部工作区</option>
-            {data?.workspaces?.map((w: any) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
+          <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
+            <SelectTrigger className="w-[132px]">
+              <SelectValue placeholder="全部工作区" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+              {data?.workspaces?.map((w: any) => (
+                <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
+              ))}
+            </SelectContent>
           </Select>
           <Button variant="secondary" size="icon" onClick={reload} title="刷新">
             <RefreshCw className="h-4 w-4" />
@@ -442,18 +448,19 @@ export default function RankingsPage() {
               {rangeLabel} · 按 <b style={{ color: "var(--ink-soft)" }}>{metric.label}</b> {metric.dir === "asc" ? "升序" : "降序"} · {scopeLabel}
             </div>
           </div>
-          <div className="board-metric-tabs hide-scrollbar">
-            {cat.metrics.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                className={m.key === metric.key ? "active" : ""}
-                onClick={() => setMetricByCat((prev) => ({ ...prev, [cat.key]: m.key }))}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            value={metric.key}
+            onValueChange={(v) => setMetricByCat((prev) => ({ ...prev, [cat.key]: v }))}
+            className="contents"
+          >
+            <TabsList className="board-metric-tabs hide-scrollbar">
+              {cat.metrics.map((m) => (
+                <TabsTrigger key={m.key} value={m.key} className={m.key === metric.key ? "active" : ""}>
+                  {m.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
         <div className="board-body">

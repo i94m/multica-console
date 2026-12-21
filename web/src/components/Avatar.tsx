@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { toneClass } from "@/lib/tone";
+import { Avatar as AvatarRoot, AvatarFallback } from "@/components/ui/avatar";
 
 export function Avatar({
   name,
@@ -21,16 +22,15 @@ export function Avatar({
   };
   const initial = (name || "?").trim().slice(0, 1).toUpperCase();
   return (
-    <span className={cn("relative inline-flex shrink-0", className)}>
-      <span
+    <AvatarRoot className={cn("relative inline-flex shrink-0 overflow-visible", sizes[size], className)}>
+      <AvatarFallback
         className={cn(
-          "flex items-center justify-center border font-display font-extrabold",
+          "flex h-full w-full items-center justify-center rounded-[inherit] border font-display font-extrabold",
           toneClass(name),
-          sizes[size],
         )}
       >
         {initial}
-      </span>
+      </AvatarFallback>
       {status && (
         <span
           className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-white"
@@ -44,6 +44,6 @@ export function Avatar({
           }}
         />
       )}
-    </span>
+    </AvatarRoot>
   );
 }

@@ -33,7 +33,7 @@ import {
   splitCompact,
 } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Select } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ChartTooltip, CHART_COLORS, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegBar, TickMeter } from "@/components/atlas";
@@ -111,15 +111,22 @@ export default function OverviewPage() {
         description="Multica 实例的 Token 流动、任务执行与运行节点，一屏掌握。"
         actions={
           <>
-            <Link to="/rankings" className="btn">
-              <Trophy className="h-3.5 w-3.5" /> 查看排行榜
-            </Link>
-            <Select value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-[104px]">
-              <option value={7}>近 7 天</option>
-              <option value={14}>近 14 天</option>
-              <option value={30}>近 30 天</option>
-              <option value={90}>近 90 天</option>
-              <option value={180}>近 180 天</option>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/rankings">
+                <Trophy className="h-3.5 w-3.5" /> 查看排行榜
+              </Link>
+            </Button>
+            <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
+              <SelectTrigger className="w-[104px]">
+                <SelectValue placeholder="时间范围" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">近 7 天</SelectItem>
+                <SelectItem value="14">近 14 天</SelectItem>
+                <SelectItem value="30">近 30 天</SelectItem>
+                <SelectItem value="90">近 90 天</SelectItem>
+                <SelectItem value="180">近 180 天</SelectItem>
+              </SelectContent>
             </Select>
             <Button variant="secondary" size="icon" onClick={reload} title="刷新">
               <RefreshCw className="h-4 w-4" />
@@ -506,9 +513,11 @@ export default function OverviewPage() {
               <div className="panel-title">活跃 Agent 排行</div>
               <div className="panel-sub">近 {days} 天 Token 用量最高的 Agent</div>
             </div>
-            <Link to="/agents" className="btn xs btn-quiet">
-              查看全部 <ArrowRight className="h-3 w-3" />
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/agents">
+                查看全部 <ArrowRight className="h-3 w-3" />
+              </Link>
+            </Button>
           </div>
           <div className="rank-list">
             {(top_agents ?? []).map((a: any, idx: number) => {

@@ -16,7 +16,8 @@ import { useFetch } from "@/lib/useFetch";
 import { buildQuery } from "@/lib/api";
 import { fillDailySeries, formatCompact, formatNumber, formatPercent, formatTokens, formatUSD, splitCompact } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Select } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ChartTooltip, CHART_COLORS, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegTabs } from "@/components/atlas";
@@ -96,20 +97,26 @@ export default function UsagePage() {
         description="按时间、工作区、Provider、模型与 Agent 多维筛选 Token、任务与估算成本。"
         actions={
           <>
-            <button
+            <Button
               type="button"
-              className="btn"
+              variant="secondary"
+              size="sm"
               disabled={!data?.by_model?.length}
               onClick={() => exportCSV(`usage-by-model-${days}d.csv`, data.by_model)}
             >
               <Download className="h-3.5 w-3.5" /> 导出 CSV
-            </button>
-            <Select value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-[104px]">
-              <option value={7}>近 7 天</option>
-              <option value={14}>近 14 天</option>
-              <option value={30}>近 30 天</option>
-              <option value={90}>近 90 天</option>
-              <option value={180}>近 180 天</option>
+            </Button>
+            <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
+              <SelectTrigger className="w-[104px]">
+                <SelectValue placeholder="时间范围" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">近 7 天</SelectItem>
+                <SelectItem value="14">近 14 天</SelectItem>
+                <SelectItem value="30">近 30 天</SelectItem>
+                <SelectItem value="90">近 90 天</SelectItem>
+                <SelectItem value="180">近 180 天</SelectItem>
+              </SelectContent>
             </Select>
             <Button variant="secondary" size="icon" onClick={() => { reload(); clients.reload(); }} title="刷新">
               <RefreshCw className="h-4 w-4" />
@@ -124,36 +131,62 @@ export default function UsagePage() {
             <span className="tick" />
             筛选
           </span>
-          <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="!h-8 w-[126px] !rounded-[8px] !text-[11.5px]">
-            <option value="">全部工作区</option>
-            {data?.options?.workspaces?.map((w: any) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </Select>
-          <Select value={provider} onChange={(e) => { setProvider(e.target.value); setModel(""); }} className="!h-8 w-[118px] !rounded-[8px] !text-[11.5px]">
-            <option value="">全部 Provider</option>
-            {data?.options?.providers?.map((p: string) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </Select>
-          <Select value={model} onChange={(e) => setModel(e.target.value)} className="!h-8 w-[178px] !rounded-[8px] !text-[11.5px]">
-            <option value="">全部模型</option>
-            {filteredModels
-              .filter((m) => !provider || m.provider === provider)
-              .map((m) => (
-                <option key={`${m.provider}|${m.model}`} value={m.model}>{m.provider} / {m.model}</option>
+          <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
+            <SelectTrigger className="h-8 w-[126px] rounded-[8px] text-[11.5px]">
+              <SelectValue placeholder="全部工作区" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+              {data?.options?.workspaces?.map((w: any) => (
+                <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
               ))}
+            </SelectContent>
           </Select>
-          <Select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="!h-8 w-[142px] !rounded-[8px] !text-[11.5px]">
-            <option value="">全部 Agent</option>
-            {data?.options?.agents?.map((a: any) => (
-              <option key={a.id} value={a.id}>{a.workspace_name} / {a.name}</option>
-            ))}
+          <Select
+            value={provider || SELECT_ALL}
+            onValueChange={(v) => {
+              setProvider(v === SELECT_ALL ? "" : v);
+              setModel("");
+            }}
+          >
+            <SelectTrigger className="h-8 w-[118px] rounded-[8px] text-[11.5px]">
+              <SelectValue placeholder="全部 Provider" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL}>全部 Provider</SelectItem>
+              {data?.options?.providers?.map((p: string) => (
+                <SelectItem key={p} value={p}>{p}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={model || SELECT_ALL} onValueChange={(v) => setModel(v === SELECT_ALL ? "" : v)}>
+            <SelectTrigger className="h-8 w-[178px] rounded-[8px] text-[11.5px]">
+              <SelectValue placeholder="全部模型" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL}>全部模型</SelectItem>
+              {filteredModels
+                .filter((m) => !provider || m.provider === provider)
+                .map((m) => (
+                  <SelectItem key={`${m.provider}|${m.model}`} value={m.model}>{m.provider} / {m.model}</SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <Select value={agentId || SELECT_ALL} onValueChange={(v) => setAgentId(v === SELECT_ALL ? "" : v)}>
+            <SelectTrigger className="h-8 w-[142px] rounded-[8px] text-[11.5px]">
+              <SelectValue placeholder="全部 Agent" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL}>全部 Agent</SelectItem>
+              {data?.options?.agents?.map((a: any) => (
+                <SelectItem key={a.id} value={a.id}>{a.workspace_name} / {a.name}</SelectItem>
+              ))}
+            </SelectContent>
           </Select>
           {hasFilter && (
-            <button type="button" onClick={resetFilters} className="chip-clear">
+            <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="chip-clear">
               <X className="h-3 w-3" /> 重置筛选
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -210,16 +243,18 @@ export default function UsagePage() {
         </Ribbon>
       )}
 
-      <div className="subtabs hide-scrollbar" style={{ marginTop: mainTab === "usage" ? 20 : 4 }}>
-        <button type="button" className={mainTab === "usage" ? "active" : ""} onClick={() => setMainTab("usage")}>
-          用量与任务
-        </button>
-        <button type="button" className={mainTab === "clients" ? "active" : ""} onClick={() => setMainTab("clients")}>
-          客户端活跃
-        </button>
-        <span className="spacer" />
-        <span className="side-note">{mainTab === "usage" ? "DATA SOURCE · TASK_USAGE" : "DATA SOURCE · CLIENT_USAGE"}</span>
-      </div>
+      <Tabs value={mainTab} onValueChange={setMainTab} className="contents">
+        <TabsList className="subtabs hide-scrollbar" style={{ marginTop: mainTab === "usage" ? 20 : 4 }}>
+          <TabsTrigger value="usage" className={mainTab === "usage" ? "active" : ""}>
+            用量与任务
+          </TabsTrigger>
+          <TabsTrigger value="clients" className={mainTab === "clients" ? "active" : ""}>
+            客户端活跃
+          </TabsTrigger>
+          <span className="spacer" />
+          <span className="side-note">{mainTab === "usage" ? "DATA SOURCE · TASK_USAGE" : "DATA SOURCE · CLIENT_USAGE"}</span>
+        </TabsList>
+      </Tabs>
 
       {mainTab === "usage" && (
         <>
@@ -309,14 +344,15 @@ export default function UsagePage() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <SegTabs tabs={breakdownTabs} active={breakdown} onChange={setBreakdown} />
-                    <button
+                    <Button
                       type="button"
-                      className="btn sm"
+                      variant="secondary"
+                      size="sm"
                       disabled={!rows?.length}
                       onClick={() => exportCSV(`usage-by-${breakdown}-${days}d.csv`, rows ?? [])}
                     >
                       <Download className="h-3.5 w-3.5" /> 导出
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 <div style={{ padding: "0 24px 20px" }}>
