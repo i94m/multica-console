@@ -476,7 +476,7 @@ GROUP BY 1`, args...)
 
 func (s *Server) handleRankings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	days := parseDays(r)
+	days, rangeKey := parseRankingRange(r)
 	workspaceID := uuidParamOrEmpty(r, "workspace_id")
 
 	userMetrics, err := loadUserMetrics(ctx, s.roDB, days, workspaceID)
@@ -1026,6 +1026,7 @@ WHERE activity_date >= current_date - ($1::int - 1)`, days).Scan(&activeUsers)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"days":         days,
+		"range":        rangeKey,
 		"workspace_id": workspaceID,
 		"generated_at": time.Now().UTC(),
 		"summary": map[string]any{

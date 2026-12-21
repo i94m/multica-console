@@ -8,6 +8,7 @@
 - 独立控制台数据库 `multica_console` 保存管理员、会话与审计日志
 - 前端：React + Vite + Tailwind + shadcn/ui 风格组件；后端：Go 单二进制（内嵌前端资源）
 - 功能：数据概览、用量分析（含客户端活跃）、排行榜（工作区/用户/Agent/Skill/模型/项目）、工作区、用户、Agent、Skill、运行时
+- 排行榜时间范围：默认「近 7 天」，可一键切换「近 1 个月」「全部」三档 Tab
 - 镜像：GitHub Actions 自动构建多架构镜像并推送到 GHCR，可直接 `docker compose` 拉取部署
 
 ## 目录结构

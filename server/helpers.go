@@ -33,6 +33,29 @@ func parseDays(r *http.Request) int {
 	return n
 }
 
+// parseRankingRange normalizes the leaderboard range selector. Supported
+// values: 7d/7 (default), 30d/30 (近 1 个月), all/0 (全部). "全部" is executed
+// as a 100-year lookback so every existing query keeps its interval shape.
+func parseRankingRange(r *http.Request) (days int, rangeKey string) {
+	raw := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("days")))
+	switch raw {
+	case "", "7", "7d":
+		return 7, "7d"
+	case "30", "30d":
+		return 30, "30d"
+	case "all", "0":
+		return 36500, "all"
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return 7, "7d"
+	}
+	if n > 36500 {
+		n = 36500
+	}
+	return n, "custom"
+}
+
 func queryParam(r *http.Request, key string) string {
 	return strings.TrimSpace(r.URL.Query().Get(key))
 }

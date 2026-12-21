@@ -17,7 +17,7 @@ import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/Avatar";
 import { StatusBadge } from "@/components/StatusBadge";
-import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { NoteStrip, PageFoot, Ribbon, RibbonCell, SegTabs } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 
 type MetricDef = {
@@ -33,6 +33,20 @@ type CategoryDef = {
   label: string;
   items: any[];
   metrics: MetricDef[];
+};
+
+const RANGE_TABS = [
+  { key: "7d", label: "近 7 天" },
+  { key: "30d", label: "近 1 个月" },
+  { key: "all", label: "全部" },
+] as const;
+
+type RangeKey = (typeof RANGE_TABS)[number]["key"];
+
+const RANGE_LABEL: Record<RangeKey, string> = {
+  "7d": "近 7 天",
+  "30d": "近 1 个月",
+  all: "全部",
 };
 
 const categoryIcons: Record<string, React.ReactNode> = {
@@ -260,36 +274,36 @@ function secondary(kind: string, item: any): { label: string; value: string; ok?
 }
 
 export default function RankingsPage() {
-  const [days, setDays] = useState(30);
+  const [range, setRange] = useState<RangeKey>("7d");
   const [workspaceId, setWorkspaceId] = useState("");
   const [tab, setTab] = useState("workspaces");
   const [metricByCat, setMetricByCat] = useState<Record<string, string>>({});
+  const daysParam = range === "7d" ? 7 : range === "30d" ? 30 : "all";
+  const rangeLabel = RANGE_LABEL[range];
 
   const { data, loading, error, reload } = useFetch<any>(
-    `/api/rankings${buildQuery({ days, workspace_id: workspaceId })}`,
+    `/api/rankings${buildQuery({ days: daysParam, workspace_id: workspaceId })}`,
   );
 
   const header = (
     <PageHeader
       index="02"
       eyebrow="LEADERBOARD"
-      suffix={`近 ${days} 天`}
+      suffix={rangeLabel}
       title="排行榜"
       description="工作区、用户、Agent、Skill、模型与项目的多维排名，用数据看见谁在创造价值。"
       actions={
         <>
+          <SegTabs
+            tabs={RANGE_TABS.map((t) => ({ key: t.key, label: t.label }))}
+            active={range}
+            onChange={(k) => setRange(k as RangeKey)}
+          />
           <Select value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} className="w-[132px]">
             <option value="">全部工作区</option>
             {data?.workspaces?.map((w: any) => (
               <option key={w.id} value={w.id}>{w.name}</option>
             ))}
-          </Select>
-          <Select value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-[104px]">
-            <option value={7}>近 7 天</option>
-            <option value={14}>近 14 天</option>
-            <option value={30}>近 30 天</option>
-            <option value={90}>近 90 天</option>
-            <option value={180}>近 180 天</option>
           </Select>
           <Button variant="secondary" size="icon" onClick={reload} title="刷新">
             <RefreshCw className="h-4 w-4" />
@@ -405,8 +419,8 @@ export default function RankingsPage() {
         <RibbonCell
           label="统计周期"
           tone="amber"
-          value={`近 ${data.days}`}
-          unit="天"
+          value={range === "all" ? "全部" : range === "30d" ? "近 1" : "近 7"}
+          unit={range === "all" ? undefined : range === "30d" ? "个月" : "天"}
           sub={
             <>
               {selectedWs ? `已筛选工作区 · ${selectedWs}` : "全部工作区与主体"} · <b>实时聚合</b>
@@ -425,7 +439,7 @@ export default function RankingsPage() {
               <span className="tag">{items.length} 个条目</span>
             </div>
             <div className="panel-sub" style={{ marginTop: 5 }}>
-              近 {data.days} 天 · 按 <b style={{ color: "var(--ink-soft)" }}>{metric.label}</b> {metric.dir === "asc" ? "升序" : "降序"} · {scopeLabel}
+              {rangeLabel} · 按 <b style={{ color: "var(--ink-soft)" }}>{metric.label}</b> {metric.dir === "asc" ? "升序" : "降序"} · {scopeLabel}
             </div>
           </div>
           <div className="board-metric-tabs hide-scrollbar">
@@ -558,7 +572,7 @@ export default function RankingsPage() {
       <NoteStrip
         lead="口径"
         items={[
-          "排名数据来自只读视图，按所选周期实时聚合",
+          "排名数据来自只读视图，按所选时间范围实时聚合",
           "用户 Token 按任务发起人归因（initiator / originator）",
           "Skill 覆盖 Token 为绑定 Agent 同期用量之和",
         ]}
