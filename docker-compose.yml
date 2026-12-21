@@ -1,13 +1,15 @@
 name: multica-console
 
+# 默认使用 GHCR 预构建镜像部署：
+#   docker compose --env-file /opt/multica-console/.env pull
+#   docker compose --env-file /opt/multica-console/.env up -d
+# 如需固定版本，在 .env 中设置 CONSOLE_IMAGE_TAG（例如 sha-1b19f62 或 v0.1.0）。
+# 本地从源码构建请叠加 docker-compose.build.yml，见该文件头部说明。
+
 services:
   console:
-    build:
-      context: .
-      args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
-        GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
-    image: multica-console:latest
+    image: ghcr.io/i94m/multica-console:${CONSOLE_IMAGE_TAG:-latest}
+    pull_policy: always
     container_name: multica-console
     restart: unless-stopped
     environment:

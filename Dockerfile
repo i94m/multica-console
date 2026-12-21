@@ -11,14 +11,22 @@ RUN npm run build
 FROM golang:1.22-alpine AS server-build
 WORKDIR /src
 ARG GOPROXY=https://proxy.golang.org,direct
+ARG TARGETOS=linux
+ARG TARGETARCH
 ENV GOPROXY="$GOPROXY"
 COPY server/go.mod server/go.sum* ./
 RUN go mod download
 COPY server/ ./
 COPY --from=web-build /web/dist ./webdist
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/multica-console .
+RUN set -eux; \
+    GOOS="${TARGETOS:-$(go env GOOS)}" \
+    GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/multica-console .
 
 FROM alpine:3.20
+LABEL org.opencontainers.image.source="https://github.com/i94m/multica-console" \
+      org.opencontainers.image.title="Multica Console" \
+      org.opencontainers.image.description="Read-only management console for self-hosted Multica"
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 10001 app
 COPY --from=server-build /out/multica-console /usr/local/bin/multica-console
 USER app

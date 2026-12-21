@@ -8,31 +8,36 @@
 - 独立控制台数据库 `multica_console` 保存管理员、会话与审计日志
 - 前端：React + Vite + Tailwind + shadcn/ui 风格组件；后端：Go 单二进制（内嵌前端资源）
 - 功能：数据概览、用量分析（含客户端活跃）、工作区、用户、Agent、Skill、运行时
+- 镜像：GitHub Actions 自动构建多架构镜像并推送到 GHCR，可直接 `docker compose` 拉取部署
 
 ## 目录结构
 
 ```
+.github/workflows/publish-ghcr.yml   GitHub Actions：构建并推送 GHCR 镜像
 server/                 Go 后端（API + 内嵌前端）
   pricing/              Multica 模型价目表（用于成本估算）
   webdist/              前端构建产物占位（Docker 构建时覆盖）
 web/                    React 前端源码
 deploy/views.sql        Multica 库只读视图
 deploy/nginx-console-location.conf  主站 nginx 挂载 /console/ 的配置片段
-Dockerfile              multi-stage 构建
-docker-compose.yml      部署编排（接入 multica_default 网络）
+Dockerfile              multi-stage 构建（支持 linux/amd64、linux/arm64）
+docker-compose.yml      部署编排：拉取 ghcr.io/i94m/multica-console 镜像
+docker-compose.build.yml  本地源码构建覆盖文件（可选）
 ```
 
 ## 数据库准备
 
-在 Multica 的 PostgreSQL 中执行 `deploy/views.sql`（需要以 `multica` 角色执行），然后创建两个角色与独立数据库：
+1. 先在 Multica 的 PostgreSQL 中创建角色与独立数据库；
+2. 再以拥有 Multica 业务表的角色执行 `deploy/views.sql`（脚本会给 `console_ro` 授权视图 SELECT）。
 
 ```sql
 CREATE ROLE console_ro LOGIN PASSWORD '<readonly-password>';
 CREATE ROLE console_app LOGIN PASSWORD '<app-password>';
 CREATE DATABASE multica_console OWNER console_app;
-\c multica
-GRANT USAGE ON SCHEMA console_ro TO console_ro;
-GRANT SELECT ON ALL TABLES IN SCHEMA console_ro TO console_ro;
+```
+
+```bash
+docker exec -i multica-postgres-1 psql -U multica -d multica -v ON_ERROR_STOP=1 < deploy/views.sql
 ```
 
 `console_ro` 只被授予 `console_ro` schema 的 USAGE 与视图 SELECT，不能访问 `public` 下的业务表。
@@ -41,23 +46,41 @@ GRANT SELECT ON ALL TABLES IN SCHEMA console_ro TO console_ro;
 
 | 变量 | 说明 |
 | --- | --- |
-| `DATABASE_URL` | 控制台自身数据库连接串（`console_app` → `multica_console`） |
+| `APP_DATABASE_URL` | 控制台自身数据库连接串（`console_app` → `multica_console`） |
 | `READONLY_DATABASE_URL` | Multica 只读连接串（`console_ro` → `multica`） |
 | `INITIAL_ADMIN_USER` | 首次启动创建的管理员用户名，默认 `admin` |
 | `INITIAL_ADMIN_PASSWORD` | 首次启动创建的管理员密码（至少 8 位） |
 | `COOKIE_SECURE` | 是否仅 HTTPS 发送会话 Cookie，默认 `true` |
 | `COOKIE_PATH` | 会话 Cookie 作用路径，默认 `/`；挂载 `/console/` 时设为 `/console` |
 | `MULTICA_VERSION` | 页面上展示的 Multica 版本号，默认 `v0.17.0` |
-| `PORT` | 监听端口，默认 `8092` |
+| `CONSOLE_IMAGE_TAG` | GHCR 镜像标签，默认 `latest`；也可固定为 `sha-xxxxxxx` 或版本号 |
+| `NPM_REGISTRY` / `GOPROXY` | 仅在本地源码构建（`docker-compose.build.yml`）时使用的构建源 |
+| `PORT` | 容器内监听端口，默认 `8092` |
 
-## 构建与部署
+## 部署（GHCR 镜像，推荐）
 
 ```bash
-cp .env.example .env   # 填写数据库连接串与初始管理员密码
-docker compose --env-file .env up -d --build
+cp .env.example .env   # 填写数据库连接串、初始管理员密码、COOKIE_PATH 等
+docker compose --env-file .env pull
+docker compose --env-file .env up -d
 ```
 
-容器监听 `127.0.0.1:8092`，通过主站 nginx 的 `/console/` location 暴露为 `https://multica.i94m.com/console/`（配置片段见 `deploy/nginx-console-location.conf`，`.env` 中设置 `COOKIE_PATH=/console`）。
+`docker-compose.yml` 使用 `ghcr.io/i94m/multica-console:${CONSOLE_IMAGE_TAG:-latest}`，`pull_policy: always`，无需本机克隆源码构建。容器监听 `127.0.0.1:8092`，通过主站 nginx 的 `/console/` location 暴露为 `https://multica.i94m.com/console/`（配置片段见 `deploy/nginx-console-location.conf`，`.env` 中设置 `COOKIE_PATH=/console`）。
+
+### 本地从源码构建
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file .env up -d --build
+```
+
+### 镜像发布（GitHub Actions）
+
+`.github/workflows/publish-ghcr.yml` 在以下时机触发：
+
+- push 到 `main` / 推送 `v*` tag / 手动 `workflow_dispatch`：构建 `linux/amd64` + `linux/arm64` 并推送到 GHCR；
+- Pull Request：仅构建验证 `linux/amd64`，不推送。
+
+生成的镜像标签：`latest`（默认分支）、分支名、`sha-<短提交>`、`vX.Y.Z` / `X.Y.Z` / `X.Y`（tag）、PR 的 `pr-<编号>`。部署时可通过 `CONSOLE_IMAGE_TAG=sha-xxxxxxx` 固定版本。
 
 ## 本地开发
 

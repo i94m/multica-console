@@ -46,7 +46,8 @@ multica-console 容器（127.0.0.1:8092，Go API + 内嵌 React SPA）
 | 数据库 | 可访问 Multica 使用的 PostgreSQL；控制台复用同一个 PG 实例，不新增 PG 容器 |
 | 反向代理 | 主机已有 nginx + HTTPS 证书（推荐）；或自备其他反代 |
 | 服务器资源 | 额外常驻内存约 5–30 MB、磁盘约 200 MB（仅控制台自身） |
-| 网络 | 构建镜像时需要访问 npm / Go module 源；国内服务器可配置镜像源 |
+| 网络 | 部署需要能访问 `ghcr.io` 拉取镜像；仅本地源码构建时才需要访问 npm / Go module 源（国内可配镜像源） |
+| GHCR 镜像 | 默认使用 `ghcr.io/i94m/multica-console:latest`（GitHub Actions 自动构建，支持 amd64/arm64） |
 
 下文命令中的名称以 Multica 默认 self-host 部署为例：
 
@@ -174,9 +175,10 @@ COOKIE_PATH=/console
 # 仅页面展示用，Multica 升级后手动同步为实际版本
 MULTICA_VERSION=v0.17.0
 
-# 可选：构建镜像使用的源（国内服务器可换成镜像源）
-# NPM_REGISTRY=https://mirrors.tencentyun.com/npm
-# GOPROXY=https://mirrors.tencent.com/go,direct
+# GHCR 镜像标签：latest / sha-xxxxxxx / v0.1.0；生产可固定为某次提交的 sha
+CONSOLE_IMAGE_TAG=latest
+
+# 以下仅本地源码构建（docker-compose.build.yml）时使用；国内服务器可换成镜像源
 NPM_REGISTRY=https://registry.npmjs.org
 GOPROXY=https://proxy.golang.org,direct
 ```
@@ -216,14 +218,39 @@ networks:
 
 ---
 
-## 6. 构建并启动控制台
+## 6. 拉取镜像并启动控制台
+
+控制台镜像由 GitHub Actions 自动构建并推送到 GHCR，目标服务器不需要安装 Go/Node，也不需要本地编译：
 
 ```bash
 cd /opt/multica-console/repo
-docker compose --env-file /opt/multica-console/.env up -d --build
+docker compose --env-file /opt/multica-console/.env pull
+docker compose --env-file /opt/multica-console/.env up -d
 ```
 
-首次构建会依次下载 npm 依赖、构建前端、编译 Go 单二进制、打包精简运行镜像（`alpine`，非 root 用户运行）。后续增量构建约 10–30 秒。
+- 镜像：`ghcr.io/i94m/multica-console:${CONSOLE_IMAGE_TAG:-latest}`，同时支持 `linux/amd64` 与 `linux/arm64`。
+- `docker-compose.yml` 中 `pull_policy: always`，直接执行 `up -d` 也会自动拉取最新镜像。
+- 如果 GHCR 包在目标网络拉取失败（例如 fork 后包被设为私有），先在服务器登录：`echo <GHCR_TOKEN> | docker login ghcr.io -u <github-user> --password-stdin`，或把该 package 的可见性改为 public。
+- 容器内以非 root 用户（uid 10001）运行，`alpine` 基础镜像，已内置 ca-certificates 与 tzdata。
+
+### 6.1 镜像构建 workflow 说明
+
+仓库内的 `.github/workflows/publish-ghcr.yml`：
+
+- 触发时机：push 到 `main`、推送 `v*` tag、Pull Request（仅构建验证 `linux/amd64`，不推送）、手动 `workflow_dispatch`。
+- 构建架构：`linux/amd64,linux/arm64`（通过 QEMU + Buildx）。
+- 推送标签：`latest`（默认分支）、分支名、`sha-<短提交>`、`vX.Y.Z` / `X.Y.Z` / `X.Y`（tag）、`pr-<编号>`（仅构建）。
+- 权限使用内置 `GITHUB_TOKEN`（`packages: write`），无需额外配置 Secret。
+
+### 6.2 本地从源码构建（可选，不使用 GHCR 镜像时）
+
+```bash
+cd /opt/multica-console/repo
+docker compose -f docker-compose.yml -f docker-compose.build.yml \
+  --env-file /opt/multica-console/.env up -d --build
+```
+
+源码构建会依次下载 npm 依赖、构建前端、编译 Go 单二进制、打包运行镜像。国内服务器可在 `.env` 设置 `NPM_REGISTRY` / `GOPROXY` 镜像源。构建失败/无外网时优先使用 6 节的 GHCR 镜像部署。
 
 检查启动状态：
 
@@ -330,6 +357,7 @@ deny  all;
 ## 9. 部署验收清单
 
 - [ ] `docker compose ... ps` 显示 `multica-console` 为 `healthy`
+- [ ] 容器镜像来自 `ghcr.io/i94m/multica-console:<CONSOLE_IMAGE_TAG>`（`docker inspect` 可查）
 - [ ] `curl http://127.0.0.1:8092/api/health` 返回 `status: ok`
 - [ ] `https://<domain>/console` 301 到 `/console/`，页面正常渲染
 - [ ] `/console/api/health` 正常，静态资源路径为 `/console/assets/...`
@@ -350,11 +378,14 @@ deny  all;
 ```bash
 cd /opt/multica-console/repo
 git pull --ff-only origin main
-docker compose --env-file /opt/multica-console/.env up -d --build
+docker compose --env-file /opt/multica-console/.env pull
+docker compose --env-file /opt/multica-console/.env up -d
 curl -fsS http://127.0.0.1:8092/api/health
 ```
 
-控制台升级独立于 Multica，不需要动 Multica 容器。
+- 默认跟踪 `latest`；生产环境建议在 `.env` 将 `CONSOLE_IMAGE_TAG` 固定为某个 `sha-xxxxxxx` 或版本号，确认新版本后再修改并重新 `up -d`。
+- 如果服务器使用本地源码构建，则上述命令改为：`docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file /opt/multica-console/.env up -d --build`。
+- 控制台升级独立于 Multica，不需要动 Multica 容器。
 
 ### 10.2 Multica 升级后的兼容性检查
 
@@ -444,7 +475,10 @@ docker logs --tail 30 multica-console
 | 登录提示「用户名或密码错误」 | 初始密码只在首次空库启动时写入；后来改过 `.env` 不会生效 | 用首次密码，或按 10.5 重置管理员 |
 | 登录返回 429「登录尝试过于频繁」 | 触发每 IP 登录限流（10 分钟 20 次） | 等待窗口过期，或重启 `console` 容器清空内存计数器 |
 | 页面指标全是 0 或图表空 | Multica 没有用量数据，或 `MULTICA_VERSION` 只是展示项 | 确认 `console_ro.usage_hourly` / `console_ro.tasks` 有数据；版本号只影响页面展示 |
-| 构建卡住 / 下载依赖超时 | 服务器无法直连 npm / proxy.golang.org | 在 `.env` 设置 `NPM_REGISTRY` 与 `GOPROXY`（如腾讯云镜像源）后重试 `docker compose ... up -d --build` |
+| `pull access denied` / `unauthorized` / `manifest unknown` | GHCR 包为私有且未登录，或 `CONSOLE_IMAGE_TAG` 写错 | 执行 `docker login ghcr.io`，或把包设为 public；核对 `.env` 中 `CONSOLE_IMAGE_TAG`（默认 `latest`） |
+| `dial tcp ... registry-1.docker.io` 超时 | 无法直连 Docker Hub / GHCR | 配置 Docker daemon 镜像加速或 HTTP 代理；GHCR 需能访问 `ghcr.io` |
+| 本地源码构建卡住 / 下载依赖超时 | 服务器无法直连 npm / proxy.golang.org | 优先改用 GHCR 镜像；或在 `.env` 设置 `NPM_REGISTRY` 与 `GOPROXY`（如腾讯云镜像源）后重试 6.2 的构建命令 |
+| 镜像构建后页面仍是旧版 | 本地还缓存旧 tag，或部署未拉新镜像 | `docker compose ... pull` 后 `up -d`；确认 `.env` 或 `CONSOLE_IMAGE_TAG` 指向新 tag；`docker inspect multica-console --format '{{.Config.Image}}'` |
 | API 返回 `401 未登录` | Cookie 过期（7 天）或改密后其他会话失效 | 重新登录即可 |
 
 ---
@@ -478,10 +512,13 @@ docker logs --tail 30 multica-console
 
 ```
 multica-console/
+├─ .github/workflows/publish-ghcr.yml # GitHub Actions：多架构构建并推送 GHCR
 ├─ DEPLOYMENT.md                     # 本部署手册
 ├─ README.md                         # 项目简介与开发说明
 ├─ Dockerfile                        # 多阶段构建：npm 构建前端 → Go 编译单二进制 → alpine 运行
-├─ docker-compose.yml                # 控制台服务，仅监听 127.0.0.1:8092，加入 Multica 外部网络
+├─ .dockerignore                     # 构建上下文排除 node_modules / dist / .env 等
+├─ docker-compose.yml                # 部署编排：拉取 ghcr.io/i94m/multica-console 镜像，仅监听 127.0.0.1:8092
+├─ docker-compose.build.yml          # 本地源码构建覆盖文件（可选）
 ├─ .env.example                      # 环境变量模板（复制为 .env 后填入真实值）
 ├─ deploy/
 │  ├─ views.sql                      # Multica 库只读角色视图与权限（幂等）
