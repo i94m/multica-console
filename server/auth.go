@@ -191,7 +191,7 @@ SELECT id::text, username, role, password_hash FROM admin_user WHERE username = 
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    token,
-		Path:     "/",
+		Path:     s.cookiePath,
 		HttpOnly: true,
 		Secure:   s.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
@@ -207,7 +207,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 		_, _ = s.appDB.Exec(r.Context(), `DELETE FROM session WHERE id = $1`, hex.EncodeToString(sum[:]))
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookieName, Value: "", Path: "/", HttpOnly: true,
+		Name: sessionCookieName, Value: "", Path: s.cookiePath, HttpOnly: true,
 		Secure: s.cookieSecure, SameSite: http.SameSiteLaxMode, MaxAge: -1,
 	})
 	s.audit(r, currentUser(r), "logout", nil)

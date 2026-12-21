@@ -1,6 +1,7 @@
 # Multica Console
 
 独立部署的 Multica 只读管理控制台，用于管理部署在服务器上的 `multica.i94m.com` 实例。
+访问入口：**https://multica.i94m.com/console/**（由主站 nginx 反代到控制台容器，前端 base path 为 `/console/`）。
 
 - 独立账号体系（用户名 + 密码 + 会话 Cookie），与 Multica 登录完全分离
 - 通过只读数据库角色 `console_ro` + curated views 读取 Multica 数据，不修改主站数据
@@ -16,7 +17,7 @@ server/                 Go 后端（API + 内嵌前端）
   webdist/              前端构建产物占位（Docker 构建时覆盖）
 web/                    React 前端源码
 deploy/views.sql        Multica 库只读视图
-deploy/nginx.multica-console.conf  nginx 站点示例
+deploy/nginx-console-location.conf  主站 nginx 挂载 /console/ 的配置片段
 Dockerfile              multi-stage 构建
 docker-compose.yml      部署编排（接入 multica_default 网络）
 ```
@@ -45,6 +46,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA console_ro TO console_ro;
 | `INITIAL_ADMIN_USER` | 首次启动创建的管理员用户名，默认 `admin` |
 | `INITIAL_ADMIN_PASSWORD` | 首次启动创建的管理员密码（至少 8 位） |
 | `COOKIE_SECURE` | 是否仅 HTTPS 发送会话 Cookie，默认 `true` |
+| `COOKIE_PATH` | 会话 Cookie 作用路径，默认 `/`；挂载 `/console/` 时设为 `/console` |
 | `MULTICA_VERSION` | 页面上展示的 Multica 版本号，默认 `v0.17.0` |
 | `PORT` | 监听端口，默认 `8092` |
 
@@ -55,7 +57,7 @@ cp .env.example .env   # 填写数据库连接串与初始管理员密码
 docker compose --env-file .env up -d --build
 ```
 
-容器监听 `127.0.0.1:8092`，通过 nginx 暴露为 `https://multica-console.i94m.com`。
+容器监听 `127.0.0.1:8092`，通过主站 nginx 的 `/console/` location 暴露为 `https://multica.i94m.com/console/`（配置片段见 `deploy/nginx-console-location.conf`，`.env` 中设置 `COOKIE_PATH=/console`）。
 
 ## 本地开发
 

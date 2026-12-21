@@ -25,6 +25,7 @@ type Server struct {
 	appDB        *pgxpool.Pool
 	roDB         *pgxpool.Pool
 	cookieSecure bool
+	cookiePath   string
 	version      string
 	loginLimiter *rateLimiter
 }
@@ -75,6 +76,7 @@ func main() {
 		appDB:        appDB,
 		roDB:         roDB,
 		cookieSecure: os.Getenv("COOKIE_SECURE") != "false",
+		cookiePath:   envOr("COOKIE_PATH", "/"),
 		version:      envOr("MULTICA_VERSION", "v0.17.0"),
 		loginLimiter: newRateLimiter(20, 10*time.Minute),
 	}
