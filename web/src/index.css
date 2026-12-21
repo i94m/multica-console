@@ -4,39 +4,51 @@
 
 @layer base {
   :root {
-    /* Atlas · Paper / Ink / Ultramarine */
-    --canvas: #F5F5F1;
-    --paper: #FAFAF7;
-    --surface: #FFFFFF;
-    --line: rgba(18, 19, 24, 0.10);
-    --line-soft: rgba(18, 19, 24, 0.065);
-    --line-strong: rgba(18, 19, 24, 0.16);
-    --ink: #121318;
-    --ink-soft: #2E3037;
-    --ink-muted: #61646E;
-    --ink-faint: #8D9099;
-    --cobalt: #2F4BFF;
-    --cobalt-600: #1F36DB;
-    --cobalt-700: #1A2CB0;
-    --cobalt-50: #EEF1FF;
-    --cobalt-100: #DCE2FF;
+    color-scheme: light dark;
+    /* Atlas · shared by the console stylesheet, Tailwind and charts. */
+    --canvas: light-dark(#F5F5F1, #111318);
+    --paper: light-dark(#FAFAF7, #171A21);
+    --surface: light-dark(#FFFFFF, #1C2029);
+    --line: light-dark(rgb(18 19 24 / 10%), rgb(222 230 255 / 14%));
+    --line-soft: light-dark(rgb(18 19 24 / 6.5%), rgb(222 230 255 / 9%));
+    --line-strong: light-dark(rgb(18 19 24 / 16%), rgb(222 230 255 / 25%));
+    --hover: light-dark(rgb(18 19 24 / 4%), rgb(222 230 255 / 8%));
+    --neutral-mark: light-dark(rgb(18 19 24 / 22%), rgb(222 230 255 / 35%));
+    --ink: light-dark(#121318, #F0F2F9);
+    --ink-soft: light-dark(#2E3037, #DFE3EE);
+    --ink-muted: light-dark(#61646E, #B5BDCD);
+    --ink-faint: light-dark(#8D9099, #9CA7BD);
+    --cobalt: light-dark(#2F4BFF, #8699FF);
+    --cobalt-700: light-dark(#1A2CB0, #BAC5FF);
+    --cobalt-50: light-dark(#EEF1FF, #262E4E);
+    --cobalt-100: light-dark(#DCE2FF, #37436D);
+    --brand-solid: light-dark(#2F4BFF, #445AD8);
+    --brand-hover: light-dark(#1F36DB, #394FC5);
+    --focus-ring: color-mix(in srgb, var(--cobalt) 52%, transparent);
+    --focus-halo: color-mix(in srgb, var(--cobalt) 16%, transparent);
+    --chart-cursor: color-mix(in srgb, var(--cobalt) 40%, transparent);
     --lime: #D9F25F;
-    --teal: #0E9E8A;
-    --teal-50: #E8F8F5;
-    --amber: #C67A06;
-    --amber-50: #FCF3E4;
-    --rose: #C94F7C;
-    --rose-50: #FCEEF3;
-    --violet: #6E5AE8;
-    --violet-50: #F0EDFF;
-    --sky: #2C8FE0;
-    --sky-50: #EAF4FD;
-    --positive: #0B7A53;
-    --positive-bg: #EAF7F0;
-    --warning: #9A5B0B;
-    --warning-bg: #FCF3E4;
-    --danger: #B42318;
-    --danger-bg: #FDEDEA;
+    --on-lime: #121318;
+    --teal: light-dark(#0E9E8A, #58D5BF);
+    --teal-50: light-dark(#E8F8F5, #1A3534);
+    --amber: light-dark(#C67A06, #F3BD66);
+    --amber-50: light-dark(#FCF3E4, #392D22);
+    --rose: light-dark(#C94F7C, #F493B6);
+    --rose-50: light-dark(#FCEEF3, #3A2635);
+    --violet: light-dark(#6E5AE8, #B4A5FF);
+    --violet-50: light-dark(#F0EDFF, #30294A);
+    --sky: light-dark(#2C8FE0, #79C4FF);
+    --sky-50: light-dark(#EAF4FD, #1B3448);
+    --positive: light-dark(#0B7A53, #73DAB0);
+    --positive-bg: light-dark(#EAF7F0, #1A362E);
+    --status-online: light-dark(#0FA968, #53CB96);
+    --warning: light-dark(#9A5B0B, #F3BF73);
+    --warning-bg: light-dark(#FCF3E4, #392D22);
+    --danger: light-dark(#B42318, #FFA49F);
+    --danger-bg: light-dark(#FDEDEA, #43282D);
+    --danger-solid: light-dark(#B42318, #B74744);
+    --chart-olive: light-dark(#8A9A33, #BACC6D);
+    --chart-orange: light-dark(#B45309, #F3A374);
     --radius-panel: 16px;
     --radius-hero: 18px;
     --radius-ctl: 9px;
@@ -48,31 +60,34 @@
     --sans: "Manrope Variable", "Manrope", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 
     /* shadcn-style semantic tokens */
-    --background: 60 11% 95%;
-    --foreground: 228 11% 8%;
-    --card: 0 0% 100%;
-    --card-foreground: 228 11% 8%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 228 11% 8%;
-    --primary: 232 100% 59%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 60 8% 93%;
-    --secondary-foreground: 228 11% 12%;
-    --muted: 60 8% 93%;
-    --muted-foreground: 225 5% 40%;
-    --accent: 60 10% 91%;
-    --accent-foreground: 228 11% 12%;
-    --destructive: 4 74% 40%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 225 8% 90%;
-    --input: 225 8% 87%;
-    --ring: 232 100% 59%;
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --primary: var(--brand-solid);
+    --primary-foreground: #fff;
+    --secondary: var(--paper);
+    --secondary-foreground: var(--ink-soft);
+    --muted: var(--paper);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--hover);
+    --accent-foreground: var(--ink-soft);
+    --destructive: var(--danger-solid);
+    --destructive-foreground: #fff;
+    --border: var(--line);
+    --input: var(--line-strong);
+    --ring: var(--cobalt);
     --radius: 0.6rem;
     --sidebar: 225 20% 9%;
     --sidebar-foreground: 60 15% 94%;
     --sidebar-muted: 225 8% 62%;
     --sidebar-accent: 225 16% 15%;
   }
+
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
 
   * {
     @apply border-border;
@@ -93,7 +108,7 @@
 
   ::selection {
     background: var(--lime);
-    color: var(--ink);
+    color: var(--on-lime);
   }
 }
 
@@ -103,7 +118,7 @@
     height: 6px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(18, 19, 24, 0.16);
+    background: var(--line-strong);
     border-radius: 9999px;
   }
   .tabular-nums {

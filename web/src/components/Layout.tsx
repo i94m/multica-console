@@ -6,7 +6,9 @@ import { apiGet, apiPost } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import ThemeMenu from "@/components/ThemeMenu";
 import {
   Dialog,
   DialogContent,
@@ -50,8 +52,7 @@ function NavLinks() {
 export default function Layout() {
   const { user, setUser } = useAuth();
   const [pwdOpen, setPwdOpen] = useState(false);
-  const [currentPwd, setCurrentPwd] = useState("");
-  const [newPwd, setNewPwd] = useState("");
+  const form = useForm({ defaultValues: { current_password: "", new_password: "" } });
   const [pwdError, setPwdError] = useState("");
   const [pwdOk, setPwdOk] = useState("");
   const [pwdBusy, setPwdBusy] = useState(false);
@@ -65,20 +66,15 @@ export default function Layout() {
     setUser(null);
   };
 
-  const changePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const changePassword = async (values: { current_password: string; new_password: string }) => {
     setPwdError("");
     setPwdOk("");
     setPwdBusy(true);
     try {
-      await apiPost("/api/auth/change-password", {
-        current_password: currentPwd,
-        new_password: newPwd,
-      });
+      await apiPost("/api/auth/change-password", values);
       apiGet("/api/auth/me").catch(() => {});
       setPwdOk("密码已更新");
-      setCurrentPwd("");
-      setNewPwd("");
+      form.reset();
     } catch (err: any) {
       setPwdError(err?.message ?? "修改失败");
     } finally {
@@ -103,18 +99,14 @@ export default function Layout() {
           </nav>
 
           <div className="top-right">
-            <span className="readonly">
-              <i />
-              <span className="ronly-text">只读模式</span>
-            </span>
-            <span className="vr" />
+            <ThemeMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="account h-auto gap-2 rounded-[8px] px-1 py-0.5 font-bold hover:bg-black/[0.035]"
+                  className="account h-auto gap-2 rounded-[8px] px-1 py-0.5 font-bold"
                   aria-label="账户菜单"
                 >
                   <span className="avatar-sm">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
@@ -122,31 +114,36 @@ export default function Layout() {
                   <ChevronDown className="h-3 w-3 text-ink-faint" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="px-2.5 py-2">
-                  <div className="text-[13px] font-bold">{user?.username}</div>
-                  <div className="mt-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
-                    只读控制台 · 管理员
+              <DropdownMenuContent align="end" sideOffset={10} className="w-64">
+                <DropdownMenuLabel className="px-2.5 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="avatar-sm h-9 w-9 text-xs">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold text-ink">{user?.username}</span>
+                      <span className="mt-0.5 block text-[10px] font-medium text-ink-muted">管理员账户</span>
+                    </span>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setPwdOpen(true);
-                    setPwdError("");
-                    setPwdOk("");
-                  }}
-                >
-                  <KeyRound /> 修改密码
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void logout();
-                  }}
-                  className="text-danger focus:bg-[#FDEDEA] focus:text-danger [&_svg]:text-danger"
-                >
-                  <LogOut /> 退出登录
-                </DropdownMenuItem>
+                <div className="px-1">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setPwdOpen(true);
+                      setPwdError("");
+                      setPwdOk("");
+                    }}
+                  >
+                    <KeyRound /> 修改密码
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void logout();
+                    }}
+                    className="text-danger focus:bg-danger-50 focus:text-danger [&_svg]:text-danger"
+                  >
+                    <LogOut /> 退出登录
+                  </DropdownMenuItem>
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -167,34 +164,37 @@ export default function Layout() {
             <DialogTitle>修改密码</DialogTitle>
             <DialogDescription>更新控制台管理员登录密码，其他已登录会话会自动失效。</DialogDescription>
           </DialogHeader>
-          <form onSubmit={changePassword} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="pwd-current" className="text-xs font-bold text-ink-soft">
+          <Form {...form}>
+          <form onSubmit={form.handleSubmit(changePassword)} className="space-y-4">
+            <FormField control={form.control} name="current_password" rules={{ required: "请输入当前密码" }} render={({ field }) => (
+            <FormItem>
+              <FormLabel>
                 当前密码
-              </Label>
-              <Input
-                id="pwd-current"
+              </FormLabel>
+              <FormControl><Input
+                {...field}
                 type="password"
-                value={currentPwd}
-                onChange={(e) => setCurrentPwd(e.target.value)}
                 autoComplete="current-password"
                 required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pwd-new" className="text-xs font-bold text-ink-soft">
+              /></FormControl>
+              <FormMessage />
+            </FormItem>
+            )} />
+            <FormField control={form.control} name="new_password" rules={{ required: "请输入新密码", minLength: { value: 8, message: "新密码至少 8 位" } }} render={({ field }) => (
+            <FormItem>
+              <FormLabel>
                 新密码（至少 8 位）
-              </Label>
-              <Input
-                id="pwd-new"
+              </FormLabel>
+              <FormControl><Input
+                {...field}
                 type="password"
-                value={newPwd}
-                onChange={(e) => setNewPwd(e.target.value)}
                 autoComplete="new-password"
                 required
                 minLength={8}
-              />
-            </div>
+              /></FormControl>
+              <FormMessage />
+            </FormItem>
+            )} />
             {pwdError && (
               <Alert variant="destructive">
                 <AlertDescription>{pwdError}</AlertDescription>
@@ -214,6 +214,7 @@ export default function Layout() {
               </Button>
             </DialogFooter>
           </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </div>

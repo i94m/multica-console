@@ -22,7 +22,7 @@ export function StatCard({
     emerald: "bg-emerald-50 text-emerald-600",
     amber: "bg-amber-50 text-amber-600",
     violet: "bg-violet-50 text-violet-600",
-    slate: "bg-slate-100 text-slate-600",
+    slate: "bg-paper text-ink-muted",
     rose: "bg-rose-50 text-rose-600",
   };
   return (

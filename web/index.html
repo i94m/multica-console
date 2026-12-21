@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const theme = localStorage.getItem('multica-console-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const accent = localStorage.getItem('multica-console-accent');
+        if (['indigo', 'violet', 'cyan', 'graphite'].includes(accent)) document.documentElement.dataset.accent = accent;
+      } catch { /* Use the system theme if storage is unavailable. */ }
+    </script>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <title>Multica Console</title>
   </head>

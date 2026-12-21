@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { ArrowRight, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
@@ -30,9 +31,7 @@ export default function SkillsPage() {
         title="Skill"
         description="工作区技能库：主内容、附加文件、版本与绑定的 Agent。"
         actions={
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
       />
 
@@ -43,7 +42,7 @@ export default function SkillsPage() {
         </span>
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-          <Input className="!h-8 !rounded-[8px] !text-[11.5px] pl-8" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="h-8 pl-8" aria-label="搜索 Skill" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
@@ -60,7 +59,7 @@ export default function SkillsPage() {
       </div>
 
       <Ribbon>
-        <RibbonCell label="SKILL 总数" tone="cobalt" value={formatNumber(items.length)} sub="工作区技能库（只读）" />
+        <RibbonCell label="SKILL 总数" tone="cobalt" value={formatNumber(items.length)} sub="工作区技能库" />
         <RibbonCell label="启用绑定" tone="teal" value={formatNumber(totalBindings)} sub="被 Agent 启用的绑定次数" />
         <RibbonCell label="版本总数" tone="violet" value={formatNumber(totalVersions)} sub="各 Skill 版本数量之和" />
         <RibbonCell label="内容体量" tone="amber" value={formatBytes(sum("total_bytes"))} sub={<>共 <b>{formatNumber(sum("line_count"))}</b> 行内容</>} />
@@ -127,8 +126,8 @@ export default function SkillsPage() {
         </div>
       )}
 
-      <NoteStrip lead="说明" items={["Skill 列表为只读资产视图：主内容、附加文件、版本与绑定 Agent 均来自只读视图。", "内容体量为主内容与附加文件之和。"]} />
-      <PageFoot left="ATLAS / SKILLS" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["内容体量为主内容与附加文件之和。"]} />
+      <PageFoot left="ATLAS / SKILLS" />
     </div>
   );
 }

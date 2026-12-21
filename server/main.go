@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -106,7 +107,7 @@ func main() {
 	handler := securityHeaders(withLogging(mux))
 	port := envOr("PORT", "8092")
 	srv := &http.Server{
-		Addr:              ":" + port,
+		Addr:              net.JoinHostPort(os.Getenv("HOST"), port),
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}

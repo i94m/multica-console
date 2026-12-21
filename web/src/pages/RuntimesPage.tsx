@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { RefreshCw, Server } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
@@ -58,9 +59,7 @@ export default function RuntimesPage() {
                 <SelectItem value="offline">离线</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="secondary" size="icon" onClick={() => { reload(); sys.reload(); }} title="刷新">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <RefreshButton loading={loading || sys.loading} error={error || sys.error} onRefresh={() => { reload(); sys.reload(); }} />
           </>
         }
       />
@@ -110,14 +109,14 @@ export default function RuntimesPage() {
             <div className="panel-head" style={{ marginBottom: 8 }}>
               <div>
                 <div className="panel-title">系统信息</div>
-                <div className="panel-sub">运行镜像与只读连接状态</div>
+                <div className="panel-sub">运行镜像与数据库连接状态</div>
               </div>
               <span className="sys-status"><i /> 运行正常</span>
             </div>
             <div className="sys-list">
               <div className="sys-row"><span>Multica 版本</span><b>{sys.data?.version ?? "-"}</b></div>
               <div className="sys-row"><span>数据库大小</span><b>{dbSize} GB</b></div>
-              <div className="sys-row"><span>只读延迟</span><b>{sys.data?.db_latency_ms ?? "-"} ms</b></div>
+              <div className="sys-row"><span>数据库延迟</span><b>{sys.data?.db_latency_ms ?? "-"} ms</b></div>
               <div className="sys-row">
                 <span>上次汇总</span>
                 <b>{sys.data?.rollup?.last_run_finished_at ? relativeTime(sys.data.rollup.last_run_finished_at) : "-"}</b>
@@ -193,7 +192,7 @@ export default function RuntimesPage() {
                   </div>
                   <div className="dir-metric" style={{ textAlign: "right" }}>
                     <div style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-soft)", fontWeight: 600 }}>
-                      <i style={{ width: 6, height: 6, borderRadius: 2, background: r.status === "online" ? "#0FA968" : "rgba(18,19,24,.22)" }} />
+                      <i style={{ width: 6, height: 6, borderRadius: 2, background: r.status === "online" ? "var(--status-online)" : "var(--neutral-mark)" }} />
                       {r.last_seen_at ? relativeTime(r.last_seen_at) : "-"}
                     </div>
                   </div>
@@ -205,8 +204,8 @@ export default function RuntimesPage() {
         </div>
       </section>
 
-      <NoteStrip lead="说明" items={["Runtime 在线状态来自只读视图，每 30–60 秒聚合。", "只读控制台不提供 Runtime 管理操作。"]} />
-      <PageFoot left="ATLAS / INFRASTRUCTURE · RUNTIMES" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["Runtime 在线状态每 30–60 秒聚合。"]} />
+      <PageFoot left="ATLAS / INFRASTRUCTURE · RUNTIMES" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { ArrowRight, RefreshCw, Search } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
@@ -35,16 +36,14 @@ export default function UsersPage() {
         eyebrow="USERS"
         suffix={`${all.length} 位用户`}
         title="用户"
-        description="实例内的全部用户、工作区成员关系与活跃情况（只读）。"
+        description="实例内的全部用户、工作区成员关系与活跃情况。"
         actions={
           <>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-              <Input className="w-[210px] pl-8" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input className="w-[210px] pl-8" aria-label="搜索用户" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <RefreshButton loading={loading} error={error} onRefresh={reload} />
           </>
         }
       />
@@ -128,11 +127,8 @@ export default function UsersPage() {
         )}
       </section>
 
-      <NoteStrip
-        lead="只读"
-        items={["账号注册与删除由 Multica 上游流程处理，控制台不提供用户修改操作。", "用户 Token 按任务发起人归因。"]}
-      />
-      <PageFoot left="ATLAS / DIRECTORY · 用户" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["用户 Token 按任务发起人归因。"]} />
+      <PageFoot left="ATLAS / DIRECTORY · 用户" />
     </div>
   );
 }

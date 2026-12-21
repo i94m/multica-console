@@ -4,7 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { fillDailySeries, formatCompact, formatDate, formatDuration, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime, splitCompact } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
@@ -57,9 +57,7 @@ export default function AgentDetailPage() {
           </div>
         </div>
         <div className="actions">
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         </div>
       </section>
 
@@ -107,15 +105,15 @@ export default function AgentDetailPage() {
               <AreaChart data={series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="agentTok" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2F4BFF" stopOpacity={0.16} />
-                    <stop offset="100%" stopColor="#2F4BFF" stopOpacity={0} />
+                    <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.16} />
+                    <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                 <YAxis tickFormatter={(v) => formatCompact(v)} tick={axisTick} axisLine={false} tickLine={false} width={44} />
-                <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(47,75,255,0.25)", strokeDasharray: "3 4" }} />
-                <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#2F4BFF" strokeWidth={2} fill="url(#agentTok)" dot={false} activeDot={{ r: 4, fill: "#fff", stroke: "#2F4BFF", strokeWidth: 2 }} isAnimationActive={false} />
+                <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }} />
+                <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2} fill="url(#agentTok)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -275,8 +273,8 @@ export default function AgentDetailPage() {
         </div>
       </section>
 
-      <NoteStrip lead="说明" items={["Agent 用量与成功率按近 30 天任务级账本统计。", "只读控制台不提供 Agent 修改或归档操作。"]} />
-      <PageFoot left="ATLAS / AGENT" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["Agent 用量与成功率按近 30 天任务级账本统计。"]} />
+      <PageFoot left="ATLAS / AGENT" />
     </div>
   );
 }

@@ -33,14 +33,14 @@ export function Avatar({
       </AvatarFallback>
       {status && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-white"
+          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-surface"
           style={{
             background:
               status === "online" || status === "idle"
-                ? "#0FA968"
+                ? "var(--status-online)"
                 : status === "working"
                   ? "var(--sky)"
-                  : "rgba(18,19,24,.22)",
+                  : "var(--neutral-mark)",
           }}
         />
       )}

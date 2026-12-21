@@ -3,7 +3,7 @@ import { ArrowRight, RefreshCw } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatDate, formatDateTime, formatDuration, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { StatusBadge, ClientTypeBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
@@ -50,9 +50,7 @@ export default function UserDetailPage() {
           </div>
         </div>
         <div className="actions">
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         </div>
       </section>
 
@@ -236,8 +234,8 @@ export default function UserDetailPage() {
         </div>
       </section>
 
-      <NoteStrip lead="说明" items={["用户数据来自只读视图，Token 按任务发起人归因。", "控制台不提供用户修改操作。"]} />
-      <PageFoot left="ATLAS / USER" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["Token 按任务发起人归因。"]} />
+      <PageFoot left="ATLAS / USER" />
     </div>
   );
 }

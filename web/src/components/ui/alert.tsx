@@ -8,8 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "border-line bg-paper text-ink-soft",
-        destructive: "border-[rgba(180,35,24,0.14)] bg-[#FDEDEA] text-danger",
-        success: "border-[rgba(11,122,83,0.16)] bg-[#EAF7F0] text-positive",
+        destructive: "border-line bg-danger-50 text-danger",
+        success: "border-line bg-positive-50 text-positive",
       },
     },
     defaultVariants: { variant: "default" },

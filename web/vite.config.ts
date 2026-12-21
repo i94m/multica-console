@@ -14,6 +14,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": "http://127.0.0.1:8092",
+      "/console/api": {
+        target: "http://127.0.0.1:8092",
+        rewrite: (path) => path.replace(/^\/console/, ""),
+      },
     },
   },
   build: {

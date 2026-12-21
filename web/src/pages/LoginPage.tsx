@@ -4,8 +4,10 @@ import { apiPost } from "@/lib/api";
 import type { AdminUser } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import ThemeMenu from "@/components/ThemeMenu";
 
 function smoothPath(pts: [number, number][]) {
   if (pts.length < 2) return "";
@@ -40,14 +42,12 @@ const LOGIN_CHART = (() => {
 })();
 
 export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const form = useForm({ defaultValues: { username: "", password: "" } });
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async ({ username, password }: { username: string; password: string }) => {
     setError("");
     setBusy(true);
     try {
@@ -69,10 +69,6 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
             <strong>Multica</strong>
             <span>CONSOLE</span>
           </span>
-          <span className="readonly-pill">
-            <i />
-            只读控制台
-          </span>
         </div>
 
         <div className="login-center">
@@ -80,14 +76,14 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
             <div className="eyebrow">
               <span className="idx">00</span>
               <span className="sep">/</span>
-              READ-ONLY CONSOLE <span className="sep">·</span> MULTICA.I94M.COM
+              MULTICA CONSOLE
             </div>
             <h1>
               看清每一次 <em>Token 流动</em>
               <br />
               与 Agent 运行
             </h1>
-            <p>跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。只读访问，不干扰 Multica 主站。</p>
+            <p>跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。</p>
           </div>
 
           <div className="preview">
@@ -124,17 +120,17 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                   <svg viewBox="0 0 520 96" preserveAspectRatio="none" aria-hidden="true">
                     <defs>
                       <linearGradient id="loginFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2F4BFF" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#2F4BFF" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.16} />
+                        <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     {LOGIN_CHART.grid.map((y, i) => (
-                      <line key={i} x1="0" y1={y} x2="520" y2={y} stroke="rgba(18,19,24,.07)" strokeDasharray="2 5" />
+                      <line key={i} x1="0" y1={y} x2="520" y2={y} stroke="var(--line)" strokeDasharray="2 5" />
                     ))}
-                    <line x1="0" y1={LOGIN_CHART.H - LOGIN_CHART.padB} x2="520" y2={LOGIN_CHART.H - LOGIN_CHART.padB} stroke="rgba(18,19,24,.12)" />
+                    <line x1="0" y1={LOGIN_CHART.H - LOGIN_CHART.padB} x2="520" y2={LOGIN_CHART.H - LOGIN_CHART.padB} stroke="var(--line-strong)" />
                     <path d={LOGIN_CHART.area} fill="url(#loginFill)" />
-                    <path d={LOGIN_CHART.line} fill="none" stroke="#2F4BFF" strokeWidth="2" strokeLinecap="round" />
-                    <rect x={LOGIN_CHART.last[0] - 3.5} y={LOGIN_CHART.last[1] - 3.5} width="7" height="7" rx="1.5" fill="#D9F25F" stroke="#121318" strokeWidth="1.2" />
+                    <path d={LOGIN_CHART.line} fill="none" stroke="var(--cobalt)" strokeWidth="2" strokeLinecap="round" />
+                    <rect x={LOGIN_CHART.last[0] - 3.5} y={LOGIN_CHART.last[1] - 3.5} width="7" height="7" rx="1.5" fill="var(--lime)" stroke="var(--on-lime)" strokeWidth="1.2" />
                   </svg>
                 </div>
                 <div className="preview-grid">
@@ -155,16 +151,11 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                 </div>
               </div>
             </div>
-            <div className="float-tag">
-              <i />
-              READ ONLY · 独立管理员账号
-            </div>
           </div>
         </div>
 
         <div className="login-foot">
           <span>© 2026 MULTICA CONSOLE</span>
-          <span>只读访问 · 不修改 Multica 数据</span>
         </div>
       </aside>
 
@@ -179,43 +170,49 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               <span>CONSOLE</span>
             </span>
           </div>
-          <div className="eyebrow">
-            <span className="idx">SIGN IN</span>
-            <span className="sep">/</span> 管理员登录
+          <div className="login-card-head">
+            <div className="eyebrow">
+              <span className="idx">SIGN IN</span>
+              <span className="sep">/</span> 管理员登录
+            </div>
+            <ThemeMenu />
           </div>
           <h2>欢迎回来</h2>
           <p className="sub">使用独立管理员账号登录 Multica 控制台，与 Multica 用户登录分离。</p>
 
-          <form className="login-form" onSubmit={submit}>
-            <div className="fld">
-              <Label htmlFor="login-username">用户名</Label>
+          <Form {...form}>
+          <form className="login-form" onSubmit={form.handleSubmit(submit)}>
+            <FormField control={form.control} name="username" rules={{ required: "请输入用户名" }} render={({ field }) => (
+            <FormItem>
+              <FormLabel>用户名</FormLabel>
               <div className="inp-wrap">
                 <User className="lead" strokeWidth={2} />
-                <Input
-                  id="login-username"
+                <FormControl><Input
+                  {...field}
+                  className="h-11 pl-10 pr-10"
                   type="text"
                   placeholder="请输入用户名"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
                   autoFocus
                   required
-                />
+                /></FormControl>
               </div>
-            </div>
-            <div className="fld">
-              <Label htmlFor="login-password">密码</Label>
+              <FormMessage />
+            </FormItem>
+            )} />
+            <FormField control={form.control} name="password" rules={{ required: "请输入密码" }} render={({ field }) => (
+            <FormItem>
+              <FormLabel>密码</FormLabel>
               <div className="inp-wrap">
                 <Lock className="lead" strokeWidth={2} />
-                <Input
-                  id="login-password"
+                <FormControl><Input
+                  {...field}
+                  className="h-11 pl-10 pr-10"
                   type={showPwd ? "text" : "password"}
                   placeholder="请输入管理员密码"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
-                />
+                /></FormControl>
                 <Button
                   type="button"
                   variant="ghost"
@@ -227,7 +224,9 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
-            </div>
+              <FormMessage />
+            </FormItem>
+            )} />
 
             {error && (
               <Alert variant="destructive" className="login-alert">
@@ -241,12 +240,13 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               {!busy && <ArrowRight strokeWidth={2.2} />}
             </Button>
           </form>
+          </Form>
 
           <div className="login-rule">
             <div className="help">忘记密码或登录遇到问题？请联系系统管理员</div>
             <div className="secure">
               <ShieldCheck strokeWidth={2.2} />
-              <span>只读访问：不修改 Multica 任何数据；会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。</span>
+              <span>会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。</span>
             </div>
           </div>
         </div>

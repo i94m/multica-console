@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { ArrowRight, RefreshCw, Search } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
@@ -36,9 +37,7 @@ export default function AgentsPage() {
         title="Agent"
         description="全部 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。"
         actions={
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
       />
 
@@ -49,7 +48,7 @@ export default function AgentsPage() {
         </span>
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-          <Input className="!h-8 !rounded-[8px] !text-[11.5px] pl-8" placeholder="搜索名称 / 描述" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="h-8 pl-8" aria-label="搜索 Agent" placeholder="搜索名称 / 描述" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
@@ -159,8 +158,8 @@ export default function AgentsPage() {
         </section>
       )}
 
-      <NoteStrip lead="说明" items={["Agent 列表来自只读视图，用量按任务级账本聚合。", "只读控制台不提供 Agent 修改或删除操作。"]} />
-      <PageFoot left="ATLAS / DIRECTORY · AGENT" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["用量按任务级账本聚合。"]} />
+      <PageFoot left="ATLAS / DIRECTORY · AGENT" />
     </div>
   );
 }

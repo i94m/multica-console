@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { Award, Bot, Cpu, FolderKanban, RefreshCw, Sparkles, Users } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
@@ -311,9 +312,7 @@ export default function RankingsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         </>
       }
     />
@@ -579,12 +578,12 @@ export default function RankingsPage() {
       <NoteStrip
         lead="口径"
         items={[
-          "排名数据来自只读视图，按所选时间范围实时聚合",
+          "排名按所选时间范围实时聚合",
           "用户 Token 按任务发起人归因（initiator / originator）",
           "Skill 覆盖 Token 为绑定 Agent 同期用量之和",
         ]}
       />
-      <PageFoot left="ATLAS / LEADERBOARD · 6 类榜单 · 多指标切换" right="READ ONLY · 实时聚合" />
+      <PageFoot left="ATLAS / LEADERBOARD · 6 类榜单 · 多指标切换" />
     </div>
   );
 }

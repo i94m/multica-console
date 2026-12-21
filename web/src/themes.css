@@ -1,0 +1,40 @@
+/* Accent choices affect interaction, never task outcomes or status semantics. */
+[data-accent="indigo"] {
+  --cobalt: light-dark(#2F4BFF, #8699FF);
+  --cobalt-700: light-dark(#1A2CB0, #BAC5FF);
+  --cobalt-50: light-dark(#EEF1FF, #262E4E);
+  --cobalt-100: light-dark(#DCE2FF, #37436D);
+  --brand-solid: light-dark(#2F4BFF, #445AD8);
+  --brand-hover: light-dark(#1F36DB, #394FC5);
+}
+[data-accent="violet"] {
+  --cobalt: light-dark(#7040CE, #BEA5FF);
+  --cobalt-700: light-dark(#5930AA, #D2BFFF);
+  --cobalt-50: light-dark(#F3EEFF, #302344);
+  --cobalt-100: light-dark(#E3D5FA, #503967);
+  --brand-solid: light-dark(#7040CE, #7549C4);
+  --brand-hover: light-dark(#5F32B8, #653BB1);
+}
+[data-accent="cyan"] {
+  --cobalt: light-dark(#087E98, #6DD2E8);
+  --cobalt-700: light-dark(#08667C, #A0E4F2);
+  --cobalt-50: light-dark(#E6F6FA, #17333E);
+  --cobalt-100: light-dark(#BAE6EE, #2D5360);
+  --brand-solid: light-dark(#08758D, #16738B);
+  --brand-hover: light-dark(#086176, #105E74);
+}
+[data-accent="graphite"] {
+  --cobalt: light-dark(#4B5563, #BAC4D3);
+  --cobalt-700: light-dark(#374151, #DEE5EF);
+  --cobalt-50: light-dark(#ECEFF3, #2B3039);
+  --cobalt-100: light-dark(#D6DCE5, #454E5E);
+  --brand-solid: light-dark(#414B5B, #4D596C);
+  --brand-hover: light-dark(#303A48, #3D485A);
+}
+:root {
+  --status-success: var(--positive);
+  --status-failure: var(--danger);
+  --status-running: var(--sky);
+  --status-pending: var(--warning);
+  --status-inactive: var(--neutral-mark);
+}

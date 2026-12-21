@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { fillDailySeries, formatBytes, formatCompact, formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime, splitCompact } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock, SectionTabs } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { ChartTooltip, axisTick } from "@/components/charts";
@@ -14,10 +14,10 @@ import { TONE_CLASS, toneFor } from "@/lib/tone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
-  done: { label: "已完成", color: "var(--cobalt)" },
-  started: { label: "进行中", color: "var(--teal)" },
+  done: { label: "已完成", color: "var(--status-success)" },
+  started: { label: "进行中", color: "var(--status-running)" },
   unstarted: { label: "待开始", color: "var(--amber)" },
-  closed: { label: "已关闭", color: "rgba(18,19,24,.22)" },
+  closed: { label: "已关闭", color: "var(--neutral-mark)" },
 };
 
 export default function WorkspaceDetailPage() {
@@ -47,7 +47,7 @@ export default function WorkspaceDetailPage() {
   const segOrder = ["started", "done", "unstarted", "closed"];
   const segs = segOrder
     .filter((k) => byCat[k])
-    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "rgba(18,19,24,.22)", label: CATEGORY_STYLE[k]?.label ?? k }));
+    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "var(--neutral-mark)", label: CATEGORY_STYLE[k]?.label ?? k }));
   const series = fillDailySeries(usage_series, 30, () => ({ date: "", total_tokens: 0 }));
   const totalSplit = splitCompact(usage_totals.total_tokens);
   const tone = toneFor(w.name);
@@ -99,9 +99,7 @@ export default function WorkspaceDetailPage() {
           </div>
         </div>
         <div className="actions">
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         </div>
       </section>
 
@@ -226,15 +224,15 @@ export default function WorkspaceDetailPage() {
                   <AreaChart data={series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                     <defs>
                       <linearGradient id="wsTok" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2F4BFF" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#2F4BFF" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.16} />
+                        <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                    <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                     <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                     <YAxis tickFormatter={(v) => formatCompact(v)} tick={axisTick} axisLine={false} tickLine={false} width={44} />
-                    <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(47,75,255,0.25)", strokeDasharray: "3 4" }} />
-                    <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#2F4BFF" strokeWidth={2} fill="url(#wsTok)" dot={false} activeDot={{ r: 4, fill: "#fff", stroke: "#2F4BFF", strokeWidth: 2 }} isAnimationActive={false} />
+                    <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }} />
+                    <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2} fill="url(#wsTok)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -515,8 +513,8 @@ export default function WorkspaceDetailPage() {
         </div>
       )}
 
-      <NoteStrip lead="说明" items={["工作区数据来自只读视图，所有明细只读展示。", "用量统一取 task_usage 任务级账本。"]} />
-      <PageFoot left="ATLAS / WORKSPACE" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["用量统一取 task_usage 任务级账本。"]} />
+      <PageFoot left="ATLAS / WORKSPACE" />
     </div>
   );
 }

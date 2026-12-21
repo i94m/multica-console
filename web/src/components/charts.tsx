@@ -1,18 +1,24 @@
 export const CHART_COLORS = [
-  "#2F4BFF",
-  "#0E9E8A",
-  "#C67A06",
-  "#6E5AE8",
-  "#C94F7C",
-  "#2C8FE0",
-  "#8A9A33",
-  "#B45309",
-  "#0B7A53",
-  "#9A5B0B",
+  "var(--sky)",
+  "var(--teal)",
+  "var(--amber)",
+  "var(--violet)",
+  "var(--rose)",
+  "var(--sky)",
+  "var(--chart-olive)",
+  "var(--chart-orange)",
+  "var(--positive)",
+  "var(--warning)",
 ];
 
-export const CHART_GRID = "rgba(18,19,24,0.07)";
-export const CHART_AXIS = "#8D9099";
+export function categoryColor(key: string) {
+  let index = 0;
+  for (const char of key) index = (index * 31 + char.charCodeAt(0)) >>> 0;
+  return CHART_COLORS[index % CHART_COLORS.length];
+}
+
+export const CHART_GRID = "var(--line)";
+export const CHART_AXIS = "var(--ink-faint)";
 export const CHART_MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export const axisTick = { fontSize: 8.5, fill: CHART_AXIS, fontFamily: CHART_MONO } as const;
@@ -30,7 +36,7 @@ export function ChartTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="min-w-[160px] rounded-[8px] border border-line bg-white/95 px-3 py-2.5 text-[11px] text-ink shadow-float backdrop-blur">
+    <div className="min-w-[160px] rounded-[8px] border border-line bg-surface px-3 py-2.5 text-[11px] text-ink shadow-float">
       {label !== undefined && <div className="mb-1.5 font-mono text-[10px] font-semibold text-ink">{label}</div>}
       <div className="space-y-1.5">
         {payload.map((entry, i) => (

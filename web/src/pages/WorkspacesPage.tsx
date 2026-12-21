@@ -3,7 +3,7 @@ import { ArrowRight, RefreshCw } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatNumber, formatPercent, formatTokens, formatUSD, relativeTime, formatDate } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 
@@ -30,9 +30,7 @@ export default function WorkspacesPage() {
         title="工作区"
         description="查看每个工作区的成员、Agent、Skill、项目、Issue 完成度与近 30 天用量。"
         actions={
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
       />
 
@@ -125,7 +123,7 @@ export default function WorkspacesPage() {
               <div className="dir-metric">
                 <div className="v" style={{ fontSize: 12 }}>
                   <span className="runtime-inline">
-                    <i style={{ background: w.runtime_online_count > 0 ? "#0FA968" : "rgba(18,19,24,.22)" }} />
+                    <i style={{ background: w.runtime_online_count > 0 ? "var(--status-online)" : "var(--neutral-mark)" }} />
                     {w.runtime_online_count} / {w.runtime_count} 在线
                   </span>
                 </div>
@@ -145,11 +143,10 @@ export default function WorkspacesPage() {
       <NoteStrip
         lead="说明"
         items={[
-          "工作区列表为只读目录：成员、Agent、Skill、项目与用量均由只读视图汇总。",
           "完整指标与趋势请进入工作区详情。",
         ]}
       />
-      <PageFoot left="ATLAS / DIRECTORY · 工作区 · 用户 · Agent · Skill · Runtime 复用同一目录范式" right="READ ONLY" />
+      <PageFoot left="ATLAS / DIRECTORY · 工作区 · 用户 · Agent · Skill · Runtime 复用同一目录范式" />
     </div>
   );
 }

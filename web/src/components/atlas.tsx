@@ -52,7 +52,7 @@ export function RibbonCell({
 export function TickMeter({ total, on }: { total: number; on: number }) {
   const n = Math.max(0, total || 0);
   return (
-    <div className="tickmeter" aria-label={`${on} / ${n} 在线`}>
+    <div className="tickmeter" aria-hidden="true">
       {Array.from({ length: n }).map((_, i) => (
         <i key={i} className={i < on ? "on" : "off"} />
       ))}
@@ -96,14 +96,14 @@ export function NoteStrip({
   );
 }
 
-export function PageFoot({ left, right = "READ ONLY" }: { left: React.ReactNode; right?: React.ReactNode }) {
+export function PageFoot({ left, right }: { left: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="page-foot">
       <span>
         <i />
         {left}
       </span>
-      <span>{right}</span>
+      {right != null && <span>{right}</span>}
     </div>
   );
 }
@@ -158,14 +158,14 @@ export function ToneAvatar({
       </span>
       {status && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-white"
+          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-[3px] border-2 border-surface"
           style={{
             background:
               status === "online" || status === "idle"
-                ? "#0FA968"
+                ? "var(--status-online)"
                 : status === "working"
                   ? "var(--sky)"
-                  : "rgba(18,19,24,.22)",
+                  : "var(--neutral-mark)",
           }}
         />
       )}

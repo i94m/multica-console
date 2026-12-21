@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import {
   Area,
@@ -35,15 +36,15 @@ import {
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { ChartTooltip, CHART_COLORS, axisTick } from "@/components/charts";
+import { ChartTooltip, categoryColor, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegBar, TickMeter } from "@/components/atlas";
 import { ICO_CLASS, TONE_CLASS, TONE_VAR, toneFor } from "@/lib/tone";
 
 const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
-  done: { label: "已完成", color: "var(--cobalt)" },
-  started: { label: "进行中", color: "var(--teal)" },
+  done: { label: "已完成", color: "var(--status-success)" },
+  started: { label: "进行中", color: "var(--status-running)" },
   unstarted: { label: "待开始", color: "var(--amber)" },
-  closed: { label: "已关闭", color: "rgba(18,19,24,.22)" },
+  closed: { label: "已关闭", color: "var(--neutral-mark)" },
 };
 
 export default function OverviewPage() {
@@ -80,7 +81,7 @@ export default function OverviewPage() {
   const segOrder = ["started", "done", "unstarted", "closed"];
   const segs = segOrder
     .filter((k) => byCat[k])
-    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "rgba(18,19,24,.22)", label: CATEGORY_STYLE[k]?.label ?? k }));
+    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "var(--neutral-mark)", label: CATEGORY_STYLE[k]?.label ?? k }));
   const memberComments = collab.member_comments ?? 0;
   const agentComments = collab.agent_comments ?? 0;
   const commentTotal = collab.comments ?? memberComments + agentComments;
@@ -128,9 +129,7 @@ export default function OverviewPage() {
                 <SelectItem value="180">近 180 天</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <RefreshButton loading={loading} error={error} onRefresh={reload} />
           </>
         }
       />
@@ -177,11 +176,11 @@ export default function OverviewPage() {
                 <AreaChart data={chartData} margin={{ left: 0, right: 4, top: 8, bottom: 0 }}>
                   <defs>
                     <linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2F4BFF" stopOpacity={0.16} />
-                      <stop offset="100%" stopColor="#2F4BFF" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.16} />
+                      <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                  <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                   <XAxis
                     dataKey="date"
                     tickFormatter={(v) => v.slice(5)}
@@ -199,17 +198,17 @@ export default function OverviewPage() {
                   />
                   <Tooltip
                     content={<ChartTooltip formatter={(v) => formatTokens(v)} />}
-                    cursor={{ stroke: "rgba(47,75,255,0.25)", strokeDasharray: "3 4" }}
+                    cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }}
                   />
                   <Area
                     type="monotone"
                     dataKey="total_tokens"
                     name="总 Token"
-                    stroke="#2F4BFF"
+                    stroke="var(--cobalt)"
                     strokeWidth={2}
                     fill="url(#heroFill)"
                     dot={false}
-                    activeDot={{ r: 4, fill: "#fff", stroke: "#2F4BFF", strokeWidth: 2 }}
+                    activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }}
                     isAnimationActive={false}
                   />
                 </AreaChart>
@@ -222,10 +221,10 @@ export default function OverviewPage() {
           <div className="side-block">
             <div className="runtime-row">
               <div>
-                <div className="kicker">RUNTIME 在线</div>
+                <h2 className="side-title">RUNTIME 在线</h2>
                 <div className="runtime-num">
-                  {counts.runtimes_online}
-                  <small>/ {counts.runtimes_total}</small>
+                  {formatNumber(counts.runtimes_online)}
+                  <small>/ {formatNumber(counts.runtimes_total)}</small>
                 </div>
               </div>
               <div className="rate-badge">
@@ -233,29 +232,31 @@ export default function OverviewPage() {
                 <small>在线率</small>
               </div>
             </div>
-            <TickMeter total={counts.runtimes_total} on={counts.runtimes_online} />
+            {counts.runtimes_total > 0 ? (
+              <TickMeter total={counts.runtimes_total} on={counts.runtimes_online} />
+            ) : (
+              <p className="runtime-empty">暂无 Runtime 节点</p>
+            )}
             <div className="runtime-legend">
               <span>
                 <i />
-                在线 {counts.runtimes_online}
+                在线 {formatNumber(counts.runtimes_online)}
               </span>
               <span>
                 <i className="off" />
-                离线 {Math.max(0, counts.runtimes_total - counts.runtimes_online)}
+                离线 {formatNumber(Math.max(0, counts.runtimes_total - counts.runtimes_online))}
               </span>
-              <span style={{ marginLeft: "auto" }} className="font-mono text-[9px] uppercase tracking-[.08em] text-ink-faint">
-                实时心跳
-              </span>
+              <span className="runtime-heartbeat">实时心跳</span>
             </div>
           </div>
-          <div className="side-block" style={{ flex: 1 }}>
-            <div className="kicker">
-              实例资产
-              <span style={{ marginLeft: "auto", color: "var(--ink-faint)" }}>INSTANCE</span>
+          <div className="side-block asset-block">
+            <div className="asset-head">
+              <h2 className="side-title">实例资产</h2>
+              <span className="asset-eyebrow" lang="en">INSTANCE</span>
             </div>
             <div className="asset-grid">
               {assetCells.map((c) => (
-                <Link key={c.label} to={c.to} className="asset-cell transition-colors hover:bg-black/[0.02]" style={{ color: "inherit", textDecoration: "none" }}>
+                <Link key={c.label} to={c.to} className="asset-cell">
                   <div className="k">{c.label}</div>
                   <div className="v">{c.value}</div>
                 </Link>
@@ -437,15 +438,15 @@ export default function OverviewPage() {
             </div>
             <div className="legend">
               <span>
-                <i style={{ background: "var(--cobalt)" }} />
+                <i style={{ background: "var(--status-success)" }} />
                 成功
               </span>
               <span>
-                <i style={{ background: "var(--rose)" }} />
+                <i style={{ background: "var(--status-failure)" }} />
                 失败
               </span>
               <span>
-                <i style={{ background: "rgba(18,19,24,.22)" }} />
+                <i style={{ background: "var(--neutral-mark)" }} />
                 取消
               </span>
             </div>
@@ -453,13 +454,13 @@ export default function OverviewPage() {
           <div style={{ height: 200 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ left: 0, right: 6, top: 6, bottom: 0 }} barCategoryGap="26%">
-                <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                 <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={30} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(18,19,24,0.03)" }} />
-                <Bar dataKey="tasks_completed" name="成功" stackId="a" fill="#2F4BFF" isAnimationActive={false} />
-                <Bar dataKey="tasks_failed" name="失败" stackId="a" fill="#C94F7C" isAnimationActive={false} />
-                <Bar dataKey="tasks_cancelled" name="取消" stackId="a" fill="rgba(18,19,24,0.22)" radius={[1.5, 1.5, 0, 0]} isAnimationActive={false} />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--hover)" }} />
+                <Bar dataKey="tasks_completed" name="成功" stackId="a" fill="var(--status-success)" isAnimationActive={false} />
+                <Bar dataKey="tasks_failed" name="失败" stackId="a" fill="var(--status-failure)" isAnimationActive={false} />
+                <Bar dataKey="tasks_cancelled" name="取消" stackId="a" fill="var(--neutral-mark)" radius={[1.5, 1.5, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -480,14 +481,14 @@ export default function OverviewPage() {
                   <span className="model-rank">{String(i + 1).padStart(2, "0")}</span>
                   <div className="model-main">
                     <div className="model-name" title={`${m.id} / ${m.name}`}>
-                      <i style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                      <i style={{ background: categoryColor(m.name ?? m.id ?? "") }} />
                       {m.name}
                     </div>
                     <div className="model-track">
                       <b
                         style={{
                           width: `${Math.max(2, ((m.total_tokens ?? 0) / maxModel) * 100)}%`,
-                          background: CHART_COLORS[i % CHART_COLORS.length],
+                          background: categoryColor(m.name ?? m.id ?? ""),
                         }}
                       />
                     </div>
@@ -620,7 +621,7 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      <PageFoot left="数据来自只读视图 · 每 30–60 秒聚合" right="ATLAS / CONSOLE 1.0 · READ ONLY" />
+      <PageFoot left="数据每 30–60 秒聚合" right="ATLAS / CONSOLE 1.0" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
 import {
   Area,
@@ -19,7 +20,7 @@ import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { ChartTooltip, CHART_COLORS, axisTick } from "@/components/charts";
+import { ChartTooltip, categoryColor, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegTabs } from "@/components/atlas";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -118,9 +119,7 @@ export default function UsagePage() {
                 <SelectItem value="180">近 180 天</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="secondary" size="icon" onClick={() => { reload(); clients.reload(); }} title="刷新">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <RefreshButton loading={loading || clients.loading} error={error || clients.error} onRefresh={() => { reload(); clients.reload(); }} />
           </>
         }
       />
@@ -285,17 +284,17 @@ export default function UsagePage() {
                       <ComposedChart data={series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                         <defs>
                           <linearGradient id="usageFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#2F4BFF" stopOpacity={0.15} />
-                            <stop offset="100%" stopColor="#2F4BFF" stopOpacity={0} />
+                            <stop offset="0%" stopColor="var(--cobalt)" stopOpacity={0.15} />
+                            <stop offset="100%" stopColor="var(--cobalt)" stopOpacity={0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                        <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                         <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                         <YAxis tickFormatter={(v) => formatCompact(v)} tick={axisTick} axisLine={false} tickLine={false} width={44} />
-                        <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "rgba(47,75,255,0.25)", strokeDasharray: "3 4" }} />
-                        <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="#2F4BFF" strokeWidth={2.1} fill="url(#usageFill)" dot={false} activeDot={{ r: 4, fill: "#fff", stroke: "#2F4BFF", strokeWidth: 2 }} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="cache_read_tokens" name="缓存读取" stroke="#0E9E8A" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="output_tokens" name="输出" stroke="#C67A06" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }} />
+                        <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2.1} fill="url(#usageFill)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="cache_read_tokens" name="缓存读取" stroke="var(--teal)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="output_tokens" name="输出" stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
@@ -397,13 +396,13 @@ export default function UsagePage() {
                   <div style={{ height: 260 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={clients.data.daily} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="2 5" stroke="rgba(18,19,24,0.07)" vertical={false} />
+                        <CartesianGrid strokeDasharray="2 5" stroke="var(--line)" vertical={false} />
                         <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                         <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={28} />
                         <Tooltip content={<ChartTooltip />} />
-                        <Line type="monotone" dataKey="total" name="总活跃" stroke="#2F4BFF" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: "#fff", stroke: "#2F4BFF", strokeWidth: 2 }} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="web" name="Web" stroke="#0E9E8A" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="desktop" name="桌面端" stroke="#C67A06" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="total" name="总活跃" stroke="var(--cobalt)" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="web" name="Web" stroke="var(--teal)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="desktop" name="桌面端" stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -477,7 +476,7 @@ export default function UsagePage() {
         </>
       )}
 
-      <PageFoot left="用量来自 task_usage 任务级账本 · 按任务日期聚合" right="ATLAS / USAGE · READ ONLY" />
+      <PageFoot left="用量来自 task_usage 任务级账本 · 按任务日期聚合" right="ATLAS / USAGE" />
     </div>
   );
 }
@@ -504,7 +503,7 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
         <span className="r">未定价 Token</span>
       </div>
       {rows.map((r: any, idx: number) => {
-        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        const color = categoryColor(r.model ?? r.name ?? r.id ?? r.provider ?? "");
         const nameNode =
           kind === "agent" ? (
             <Link to={`/agents/${r.id}`} style={{ color: "var(--ink)", textDecoration: "none" }}>

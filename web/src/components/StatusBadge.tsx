@@ -1,12 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 
 type Info = { label: string; bg: string; text: string; border: string; dot: string };
-const positive: Info = { label: "", bg: "#EAF7F0", text: "#0B7A53", border: "rgba(11,122,83,0.16)", dot: "#0FA968" };
-const warning: Info = { label: "", bg: "#FCF3E4", text: "#9A5B0B", border: "rgba(154,91,11,0.14)", dot: "#C67A06" };
-const danger: Info = { label: "", bg: "#FDEDEA", text: "#B42318", border: "rgba(180,35,24,0.14)", dot: "#B42318" };
-const sky: Info = { label: "", bg: "#EAF4FD", text: "#2C8FE0", border: "rgba(44,143,224,0.16)", dot: "#2C8FE0" };
-const violet: Info = { label: "", bg: "#F0EDFF", text: "#6E5AE8", border: "rgba(110,90,232,0.14)", dot: "#6E5AE8" };
-const muted: Info = { label: "", bg: "#FAFAF7", text: "#61646E", border: "rgba(18,19,24,0.10)", dot: "#8D9099" };
+const positive: Info = { label: "", bg: "var(--positive-bg)", text: "var(--positive)", border: "var(--line)", dot: "var(--status-online)" };
+const warning: Info = { label: "", bg: "var(--warning-bg)", text: "var(--warning)", border: "var(--line)", dot: "var(--amber)" };
+const danger: Info = { label: "", bg: "var(--danger-bg)", text: "var(--danger)", border: "var(--line)", dot: "var(--danger)" };
+const sky: Info = { label: "", bg: "var(--sky-50)", text: "var(--sky)", border: "var(--line)", dot: "var(--sky)" };
+const violet: Info = { label: "", bg: "var(--violet-50)", text: "var(--violet)", border: "var(--line)", dot: "var(--violet)" };
+const muted: Info = { label: "", bg: "var(--paper)", text: "var(--ink-muted)", border: "var(--line)", dot: "var(--ink-faint)" };
 
 const statusMap: Record<string, Info & { label: string; pulse?: boolean }> = {
   completed: { ...positive, label: "已完成" },

@@ -3,7 +3,7 @@ import { FileText, RefreshCw, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatBytes, formatDate, formatNumber, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot } from "@/components/atlas";
@@ -53,15 +53,13 @@ export default function SkillDetailPage() {
           </div>
         </div>
         <div className="actions">
-          <Button variant="secondary" size="icon" onClick={reload} title="刷新">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <RefreshButton loading={loading} error={error} onRefresh={reload} />
         </div>
       </section>
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 space-y-4 lg:col-span-8">
-          <div className="overflow-hidden rounded-[16px] border border-line bg-surface shadow-panel">
+          <div className="overflow-hidden rounded-[16px] bg-surface shadow-panel">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", background: "var(--paper)", borderBottom: "1px solid var(--line)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: "#ff5f57", display: "block" }} />
@@ -85,7 +83,7 @@ export default function SkillDetailPage() {
               </h2>
               <div className="space-y-4">
                 {files.map((f: any) => (
-                  <div key={f.id} className="overflow-hidden rounded-[16px] border border-line bg-surface shadow-panel">
+                  <div key={f.id} className="overflow-hidden rounded-[16px] bg-surface shadow-panel">
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 18px", background: "var(--paper)", borderBottom: "1px solid var(--line)" }}>
                       <span style={{ fontFamily: "var(--mono)", fontSize: 11, fontWeight: 700, color: "var(--ink-soft)" }}>{f.path}</span>
                       <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-faint)" }}>{formatDate(f.updated_at)}</span>
@@ -166,8 +164,8 @@ export default function SkillDetailPage() {
         </div>
       </div>
 
-      <NoteStrip lead="说明" items={["Skill 内容与文件来自只读视图，代码面板为只读展示。", "绑定 Agent 的启用状态由 Multica 维护。"]} />
-      <PageFoot left="ATLAS / SKILL" right="READ ONLY" />
+      <NoteStrip lead="说明" items={["绑定 Agent 的启用状态由 Multica 维护。"]} />
+      <PageFoot left="ATLAS / SKILL" />
     </div>
   );
 }
