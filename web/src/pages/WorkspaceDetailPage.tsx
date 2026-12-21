@@ -198,9 +198,9 @@ export default function WorkspaceDetailPage() {
                 </div>
                 <span className="tag">30 DAYS</span>
               </div>
-              <div className="asset-ledger" style={{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", borderTop: 0, marginTop: 6 }}>
+              <div className="asset-ledger collab-ledger">
                 {collabCells.map((item) => (
-                  <div key={item.label} className="ledger-cell" style={{ paddingTop: 14 }}>
+                  <div key={item.label} className="ledger-cell">
                     <div className="ledger-head">{item.label}</div>
                     <div className="ledger-val" style={{ fontSize: 23 }}>{item.value}</div>
                     <div className="ledger-sub">{item.sub}</div>
@@ -211,7 +211,7 @@ export default function WorkspaceDetailPage() {
           </section>
 
           <section className="row">
-            <div className="panel panel-pad col-8">
+            <div className="panel panel-pad col-8 trend-fill-panel">
               <div className="panel-head" style={{ marginBottom: 8 }}>
                 <div>
                   <div className="panel-title">近 30 天 Token 趋势</div>
@@ -219,7 +219,8 @@ export default function WorkspaceDetailPage() {
                 </div>
                 <span className="tag cobalt mono">{formatTokens(usage_totals.total_tokens)}</span>
               </div>
-              <div style={{ height: 240 }}>
+              <div className="trend-fill-chart">
+                <div className="trend-fill-chart-inner">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={series} margin={{ left: 0, right: 6, top: 8, bottom: 0 }}>
                     <defs>
@@ -235,6 +236,7 @@ export default function WorkspaceDetailPage() {
                     <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2} fill="url(#wsTok)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
+                </div>
               </div>
             </div>
 
