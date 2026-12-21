@@ -77,12 +77,9 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file .env
 
 ### 镜像发布（GitHub Actions）
 
-`.github/workflows/publish-ghcr.yml` 在以下时机触发：
+`.github/workflows/publish-ghcr.yml` 仅在推送 `v*` tag 时触发，构建 `linux/amd64` + `linux/arm64` 并推送到 GHCR。
 
-- push 到 `main` / 推送 `v*` tag / 手动 `workflow_dispatch`：构建 `linux/amd64` + `linux/arm64` 并推送到 GHCR；
-- Pull Request：仅构建验证 `linux/amd64`，不推送。
-
-生成的镜像标签：`latest`（默认分支）、分支名、`sha-<短提交>`、`vX.Y.Z` / `X.Y.Z` / `X.Y`（tag）、PR 的 `pr-<编号>`。部署时可通过 `CONSOLE_IMAGE_TAG=sha-xxxxxxx` 固定版本。
+生成的镜像标签：`latest`、`sha-<短提交>`、`vX.Y.Z` / `X.Y.Z` / `X.Y`。部署时可通过 `CONSOLE_IMAGE_TAG=sha-xxxxxxx` 或版本号固定版本。
 
 ## 本地开发
 
