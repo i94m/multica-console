@@ -47,7 +47,7 @@ const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
 };
 
 export default function OverviewPage() {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(7);
   const { data, loading, error, reload } = useFetch<any>(`/api/overview?days=${days}`);
 
   if (loading && !data) return <LoadingBlock />;

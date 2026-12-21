@@ -19,13 +19,19 @@ const ticksPerUSD = 10_000_000_000.0
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func parseDays(r *http.Request) int {
+	return parseDaysDefault(r, 30)
+}
+
+// parseDaysDefault parses the ?days= window, falling back to `fallback` when
+// the parameter is absent or invalid. Clamped to 1..365.
+func parseDaysDefault(r *http.Request, fallback int) int {
 	raw := r.URL.Query().Get("days")
 	if raw == "" {
-		return 30
+		return fallback
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < 1 {
-		return 30
+		return fallback
 	}
 	if n > 365 {
 		return 365

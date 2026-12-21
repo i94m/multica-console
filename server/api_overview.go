@@ -7,7 +7,7 @@ import (
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	days := parseDays(r)
+	days := parseDaysDefault(r, 7)
 
 	var counts struct {
 		Users           int   `json:"users"`
