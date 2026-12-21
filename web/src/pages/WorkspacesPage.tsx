@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Bot, Clock3, FolderKanban, ListTodo, RefreshCw, Sparkles, Users } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
-import { formatNumber, formatTokens, formatUSD, relativeTime } from "@/lib/format";
+import { formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 
@@ -74,10 +74,10 @@ export default function WorkspacesPage() {
               <div className="p-6 pt-5">
                 <div className="grid grid-cols-4 gap-2.5">
                   {[
-                    { label: "成员", value: w.member_count, icon: <Users className="h-3.5 w-3.5" /> },
-                    { label: "Agent", value: w.agent_count, icon: <Bot className="h-3.5 w-3.5" /> },
-                    { label: "Skill", value: w.skill_count, icon: <Sparkles className="h-3.5 w-3.5" /> },
-                    { label: "Issue", value: w.issue_count, icon: <ListTodo className="h-3.5 w-3.5" /> },
+                    { label: "成员", value: w.member_count, icon: <Users className="h-3.5 w-3.5" />, sub: w.active_users_30d != null ? `30天活跃 ${w.active_users_30d}` : "" },
+                    { label: "Agent", value: w.agent_count, icon: <Bot className="h-3.5 w-3.5" />, sub: "" },
+                    { label: "Skill", value: w.skill_count, icon: <Sparkles className="h-3.5 w-3.5" />, sub: "" },
+                    { label: "Issue", value: w.issue_count, icon: <ListTodo className="h-3.5 w-3.5" />, sub: w.issue_count ? `完成 ${w.issues_done ?? 0} · ${formatPercent(w.issues_done_rate ?? 0, 0)}` : "" },
                   ].map((s) => (
                     <div key={s.label} className="rounded-2xl bg-black/[0.025] p-3 transition-colors group-hover:bg-black/[0.035]">
                       <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint">
@@ -85,6 +85,7 @@ export default function WorkspacesPage() {
                         {s.label}
                       </div>
                       <div className="mt-1.5 font-display text-xl font-extrabold tracking-[-0.03em]">{formatNumber(s.value)}</div>
+                      {s.sub && <div className="mt-0.5 truncate text-[10px] font-medium text-ink-muted">{s.sub}</div>}
                     </div>
                   ))}
                 </div>
@@ -99,8 +100,10 @@ export default function WorkspacesPage() {
                     </span>
                     Runtime {w.runtime_online_count}/{w.runtime_count}
                   </span>
+                  <span>30 天任务 <b className="font-bold text-ink">{formatNumber(w.tasks_30d)}</b> · 成功率 {formatPercent(w.success_rate_30d ?? 0, 1)}</span>
                   <span>30 天 Token <b className="font-bold text-ink">{formatTokens(w.tokens_30d)}</b></span>
                   <span>约 {formatUSD(w.cost_usd_30d)}</span>
+                  <span>评论 {formatNumber(w.comments_30d)} · 文档 {formatNumber(w.docs_30d)}</span>
                   <span className="ml-auto flex items-center gap-1 text-ink-faint">
                     <Clock3 className="h-3 w-3" />
                     {w.last_task_at ? relativeTime(w.last_task_at) : "暂无任务"}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Clock3, MonitorSmartphone, RefreshCw, Search, UserRound } from "lucide-react";
+import { Activity, ArrowUpRight, Clock3, MessageSquare, MonitorSmartphone, RefreshCw, Search, UserRound } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
-import { formatDate, formatNumber, relativeTime } from "@/lib/format";
+import { formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,7 +76,7 @@ export default function UsersPage() {
               </div>
             </div>
 
-            <div className="relative mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-black/[0.05]">
+            <div className="relative mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-black/[0.05] sm:grid-cols-4">
               <div className="bg-white/90 px-3.5 py-3">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><Clock3 className="h-3 w-3" /> 活跃</div>
                 <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{u.active_days_30d ?? 0} <span className="text-xs font-bold text-ink-faint">天</span></div>
@@ -84,15 +84,23 @@ export default function UsersPage() {
               <div className="bg-white/90 px-3.5 py-3">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><UserRound className="h-3 w-3" /> 30 天任务</div>
                 <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{formatNumber(u.tasks_30d)}</div>
+                <div className="mt-0.5 text-[10px] font-semibold text-emerald-600">成功率 {formatPercent(u.success_rate_30d ?? 0, 1)}</div>
               </div>
               <div className="bg-white/90 px-3.5 py-3">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><MonitorSmartphone className="h-3 w-3" /> 客户端</div>
-                <div className="mt-1 truncate text-xs font-bold text-ink-soft">{u.last_client_version ?? "-"}</div>
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><Activity className="h-3 w-3" /> 30 天 Token</div>
+                <div className="mt-1 font-display text-lg font-extrabold tracking-[-0.03em]">{formatTokens(u.tokens_30d)}</div>
+                <div className="mt-0.5 text-[10px] font-semibold text-ink-muted">约 {formatUSD(u.cost_usd_30d)}</div>
+              </div>
+              <div className="bg-white/90 px-3.5 py-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-faint"><MessageSquare className="h-3 w-3" /> 协作</div>
+                <div className="mt-1 truncate text-xs font-bold text-ink-soft">评论 {formatNumber(u.comments_30d)}</div>
+                <div className="mt-0.5 truncate text-[10px] font-semibold text-ink-muted">Issue {formatNumber(u.issues_created_30d)} · 文档 {formatNumber(u.docs_30d)}</div>
               </div>
             </div>
 
             <div className="relative mt-4 flex flex-wrap items-center gap-3 text-[11px] text-ink-muted">
               {u.last_client_type && <ClientTypeBadge type={u.last_client_type} />}
+              {u.last_client_version && <span className="font-mono text-[10px] text-ink-muted">{u.last_client_version}</span>}
               {u.last_os && <Badge variant="outline">{u.last_os}</Badge>}
               <span className="inline-flex items-center gap-1">
                 <span className={`h-1.5 w-1.5 rounded-full ${u.last_active_at ? "bg-emerald-500" : "bg-ink-faint"}`} />

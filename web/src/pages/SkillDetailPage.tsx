@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { FileText, RefreshCw, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
-import { formatDate, relativeTime } from "@/lib/format";
+import { formatBytes, formatDate, formatNumber, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,8 @@ export default function SkillDetailPage() {
                   <Link to={`/workspaces/${s.workspace_id}`} className="rounded-full bg-white/80 px-2.5 py-1 font-semibold text-ink-soft hover:text-brand-600">{s.workspace_name}</Link>
                   <Badge variant="outline">{s.visibility}</Badge>
                   <span className="rounded-full bg-white/80 px-2.5 py-1 font-mono text-[11px] font-semibold">rev {s.revision}</span>
+                  <span className="rounded-full bg-white/80 px-2.5 py-1 font-semibold">{s.version_count ?? 1} 个版本</span>
+                  <span className="rounded-full bg-white/80 px-2.5 py-1 font-semibold">{formatBytes(s.total_bytes ?? 0)}</span>
                   <span>创建者 {s.creator_name ?? "-"}</span>
                   <span>· 更新于 {relativeTime(s.updated_at)}</span>
                 </div>
@@ -61,7 +63,7 @@ export default function SkillDetailPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
               </div>
               <div className="rounded-full bg-black/[0.045] px-3 py-1 font-mono text-[10px] font-semibold text-ink-soft">SKILL.md</div>
-              <span className="text-[10px] text-ink-faint">{s.file_count} 个附加文件</span>
+              <span className="text-[10px] text-ink-faint">{s.file_count} 个附加文件 · {formatBytes(s.total_bytes ?? 0)}</span>
             </div>
             <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words bg-white p-6 font-mono text-xs leading-relaxed text-ink-soft scrollbar-thin">
 {s.content || "（无内容）"}
@@ -101,7 +103,12 @@ export default function SkillDetailPage() {
                 ["创建时间", formatDate(s.created_at)],
                 ["更新时间", formatDate(s.updated_at)],
                 ["文件数", String(s.file_count)],
-                ["绑定 Agent", String(s.agent_count)],
+                ["绑定 Agent", `${s.enabled_agent_count ?? s.agent_count}/${s.agent_count}`],
+                ["版本数", String(s.version_count ?? 1)],
+                ["内容行数", formatNumber(s.line_count ?? 0)],
+                ["主内容", formatBytes(s.content_bytes ?? 0)],
+                ["附件大小", formatBytes(s.files_bytes ?? 0)],
+                ["总大小", formatBytes(s.total_bytes ?? 0)],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-3">
                   <span className="text-ink-muted">{k}</span>

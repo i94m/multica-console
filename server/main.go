@@ -90,6 +90,7 @@ func main() {
 	mux.HandleFunc("GET /api/overview", s.auth(s.handleOverview))
 	mux.HandleFunc("GET /api/usage", s.auth(s.handleUsage))
 	mux.HandleFunc("GET /api/usage/clients", s.auth(s.handleClientUsage))
+	mux.HandleFunc("GET /api/rankings", s.auth(s.handleRankings))
 	mux.HandleFunc("GET /api/workspaces", s.auth(s.handleWorkspaces))
 	mux.HandleFunc("GET /api/workspaces/{id}", s.auth(s.handleWorkspaceDetail))
 	mux.HandleFunc("GET /api/users", s.auth(s.handleUsers))

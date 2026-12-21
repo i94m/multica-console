@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, Bot, Clock3, FolderKanban, ListTodo, RefreshCw, Sparkles, Users } from "lucide-react";
+import { Activity, Bot, Clock3, FileText, FolderKanban, ListTodo, MessageSquare, MessagesSquare, Paperclip, RefreshCw, Sparkles, Users } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
-import { formatCompact, formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
+import { formatBytes, formatCompact, formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock, SectionTabs } from "@/components/ui/misc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,13 @@ export default function WorkspaceDetailPage() {
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data) return null;
-  const { workspace: w, members, agents, skills, projects, runtimes, issues, usage_totals, usage_series, usage_by_model, usage_by_agent } = data;
+  const { workspace: w, members, agents, skills, projects, runtimes, issues, issue_summary: issueSummary, collab, usage_totals, usage_series, usage_by_model, usage_by_agent } = data;
+  const categoryMeta: Record<string, { label: string; dot: string }> = {
+    done: { label: "已完成", dot: "bg-emerald-500" },
+    started: { label: "进行中", dot: "bg-sky-500" },
+    unstarted: { label: "待开始", dot: "bg-amber-400" },
+    closed: { label: "已关闭", dot: "bg-slate-400" },
+  };
 
   const tabs = [
     { key: "overview", label: "概览" },
@@ -91,6 +97,86 @@ export default function WorkspaceDetailPage() {
 
       {tab === "overview" && (
         <div className="space-y-4">
+          <div className="grid grid-cols-12 gap-4">
+            <Card className="col-span-12 flex flex-col p-6 lg:col-span-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint">Issue 健康度</div>
+                  <h3 className="mt-1 font-display text-lg font-bold tracking-[-0.025em]">Issue 完成度</h3>
+                  <p className="mt-1 text-xs text-ink-muted">工作区当前 Issue 状态分布（含近 30 天新增 / 完成）</p>
+                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                  <ListTodo className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <span className="font-display text-[36px] font-extrabold leading-none tracking-[-0.045em]">
+                    {issueSummary?.total ? formatPercent(issueSummary.done_rate ?? 0, 1) : "-"}
+                  </span>
+                  <span className="ml-2 text-xs text-ink-muted">
+                    {formatNumber(issueSummary?.done ?? 0)} / {formatNumber(issueSummary?.total ?? 0)} 已完成
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(issueSummary?.by_category ?? []).map((c: any) => {
+                    const meta = categoryMeta[c.category] ?? { label: c.category, dot: "bg-ink-faint" };
+                    return (
+                      <span key={c.category} className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.035] px-2.5 py-1 text-[10px] font-semibold text-ink-soft">
+                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                        {meta.label} {c.count}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-black/[0.05]">
+                <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400" style={{ width: `${Math.min(100, (issueSummary?.done_rate ?? 0) * 100)}%` }} />
+              </div>
+              <div className="mt-auto grid grid-cols-3 gap-2.5 border-t border-black/[0.05] pt-4 text-xs">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">近 30 天新增</div>
+                  <div className="mt-1 font-display text-xl font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(issueSummary?.created_30d ?? 0)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">近 30 天完成</div>
+                  <div className="mt-1 font-display text-xl font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(issueSummary?.done_30d ?? 0)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">待推进</div>
+                  <div className="mt-1 font-display text-xl font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(issueSummary?.open ?? 0)}</div>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="col-span-12 bg-gradient-to-br from-white via-white to-brand-50/50 p-6 lg:col-span-7">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint">Collaboration</div>
+                  <h3 className="mt-1 font-display text-lg font-bold tracking-[-0.025em]">协作与内容（近 30 天）</h3>
+                  <p className="mt-1 text-xs text-ink-muted">讨论、文档、对话、附件与任务完成情况</p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  { label: "评论", value: formatNumber(collab?.comments_30d ?? 0), sub: "成员与 Agent 讨论", icon: <MessageSquare className="h-4 w-4" />, tone: "bg-brand-50 text-brand-600" },
+                  { label: "文档", value: formatNumber(collab?.docs_30d ?? 0), sub: "新增知识库文档", icon: <FileText className="h-4 w-4" />, tone: "bg-emerald-50 text-emerald-600" },
+                  { label: "对话会话", value: formatNumber(collab?.chat_sessions_30d ?? 0), sub: "新建 Agent 会话", icon: <MessagesSquare className="h-4 w-4" />, tone: "bg-violet-50 text-violet-600" },
+                  { label: "附件", value: formatNumber(collab?.attachments_30d ?? 0), sub: formatBytes(collab?.attachment_bytes_30d ?? 0), icon: <Paperclip className="h-4 w-4" />, tone: "bg-amber-50 text-amber-600" },
+                  { label: "活跃用户", value: formatNumber(collab?.active_users_30d ?? 0), sub: "发起过任务", icon: <Users className="h-4 w-4" />, tone: "bg-sky-50 text-sky-600" },
+                  { label: "任务成功率", value: formatPercent(collab?.success_rate_30d ?? 0, 1), sub: `${formatNumber(collab?.tasks_30d ?? 0)} 次任务`, icon: <Activity className="h-4 w-4" />, tone: "bg-emerald-50 text-emerald-600" },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-2xl border border-black/[0.05] bg-white/85 p-3">
+                    <div className={`flex h-7 w-7 items-center justify-center rounded-xl ${item.tone}`}>{item.icon}</div>
+                    <div className="mt-2 font-display text-lg font-extrabold tabular-nums tracking-[-0.03em]">{item.value}</div>
+                    <div className="text-[10px] font-semibold text-ink-soft">{item.label}</div>
+                    <div className="mt-0.5 truncate text-[10px] text-ink-faint">{item.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
           <div className="grid grid-cols-12 gap-4">
             <div className="relative col-span-12 overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-6 shadow-soft lg:col-span-8">
               <div className="pointer-events-none absolute inset-0">
@@ -265,6 +351,7 @@ export default function WorkspaceDetailPage() {
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {a.model ? <span className="max-w-full truncate rounded-full bg-black/[0.04] px-2.5 py-1 font-mono text-[10px] text-ink-soft">{a.model}</span> : null}
                 <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold text-brand-700">{a.skill_count} Skills</span>
+                {a.assigned_issue_count > 0 && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{a.done_issue_count}/{a.assigned_issue_count} Issues</span>}
                 {a.owner_name && <span className="rounded-full bg-black/[0.04] px-2.5 py-1 text-[10px] text-ink-muted">{a.owner_name}</span>}
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-black/[0.05] pt-2.5 text-[10px] text-ink-faint">
@@ -289,10 +376,14 @@ export default function WorkspaceDetailPage() {
               </div>
               <div className="mt-3 font-bold group-hover:text-brand-600">{s.name}</div>
               <p className="mt-1 line-clamp-2 flex-1 text-[11px] leading-relaxed text-ink-muted">{s.description || "暂无描述"}</p>
-              <div className="mt-3 flex items-center gap-2 border-t border-black/[0.05] pt-3 text-[10px] font-semibold text-ink-muted">
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-black/[0.05] pt-3 text-[10px] font-semibold text-ink-muted">
+                <span>{s.agent_count} Agent</span>
+                <span className="h-1 w-1 rounded-full bg-ink-faint" />
+                <span>{s.version_count ?? 1} 版本</span>
+                <span className="h-1 w-1 rounded-full bg-ink-faint" />
                 <span>{s.file_count} 文件</span>
                 <span className="h-1 w-1 rounded-full bg-ink-faint" />
-                <span>{s.agent_count} Agent</span>
+                <span>{formatBytes(s.total_bytes ?? 0)}</span>
                 <span className="ml-auto font-normal text-ink-faint">{relativeTime(s.updated_at)}</span>
               </div>
             </Link>
@@ -310,6 +401,15 @@ export default function WorkspaceDetailPage() {
                 <StatusBadge status={p.status} />
               </div>
               <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-ink-muted">{p.description || "暂无描述"}</p>
+              <div className="mt-3">
+                <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted">
+                  <span>Issue {p.done_issue_count ?? 0}/{p.issue_count ?? 0} 完成</span>
+                  <span>{formatPercent(p.completion_rate ?? 0, 0)}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05]">
+                  <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400" style={{ width: `${Math.min(100, (p.completion_rate ?? 0) * 100)}%` }} />
+                </div>
+              </div>
               <div className="mt-3 flex items-center justify-between border-t border-black/[0.05] pt-3 text-[10px] text-ink-faint">
                 <span>优先级 {p.priority}</span>
                 <span>更新于 {relativeTime(p.updated_at)}</span>

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/i94m/multica-console/pricing"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const ticksPerUSD = 10_000_000_000.0
@@ -68,7 +68,7 @@ type usageFilter struct {
 
 func (f usageFilter) where() (string, []any) {
 	args := []any{f.Days}
-	conds := []string{"u.bucket_hour >= now() - make_interval(days => $1)"}
+	conds := []string{"u.created_at >= now() - make_interval(days => $1)"}
 	if f.WorkspaceID != "" {
 		args = append(args, f.WorkspaceID)
 		conds = append(conds, fmt.Sprintf("u.workspace_id = $%d::uuid", len(args)))
@@ -89,32 +89,32 @@ func (f usageFilter) where() (string, []any) {
 }
 
 type dimModelRow struct {
-	ID                         string
-	Name                       string
-	Sub                        string
-	Provider                   string
-	Model                      string
+	ID                                   string
+	Name                                 string
+	Sub                                  string
+	Provider                             string
+	Model                                string
 	Input, Output, CacheRead, CacheWrite int64
-	Tasks, Ticks               int64
+	Tasks, Ticks                         int64
 }
 
 type dimAgg struct {
-	ID             string  `json:"id,omitempty"`
-	Name           string  `json:"name,omitempty"`
-	Sub            string  `json:"sub,omitempty"`
-	Provider       string  `json:"provider,omitempty"`
-	Model          string  `json:"model,omitempty"`
-	InputTokens    int64   `json:"input_tokens"`
-	OutputTokens   int64   `json:"output_tokens"`
-	CacheReadTokens int64  `json:"cache_read_tokens"`
-	CacheWriteTokens int64 `json:"cache_write_tokens"`
-	TotalTokens    int64   `json:"total_tokens"`
-	Tasks          int64   `json:"tasks"`
-	CostUSD        float64 `json:"cost_usd"`
-	ReportedUSD    float64 `json:"reported_usd"`
-	EstimatedUSD   float64 `json:"estimated_usd"`
-	Priced         bool    `json:"priced"`
-	UnpricedTokens int64   `json:"unpriced_tokens"`
+	ID               string  `json:"id,omitempty"`
+	Name             string  `json:"name,omitempty"`
+	Sub              string  `json:"sub,omitempty"`
+	Provider         string  `json:"provider,omitempty"`
+	Model            string  `json:"model,omitempty"`
+	InputTokens      int64   `json:"input_tokens"`
+	OutputTokens     int64   `json:"output_tokens"`
+	CacheReadTokens  int64   `json:"cache_read_tokens"`
+	CacheWriteTokens int64   `json:"cache_write_tokens"`
+	TotalTokens      int64   `json:"total_tokens"`
+	Tasks            int64   `json:"tasks"`
+	CostUSD          float64 `json:"cost_usd"`
+	ReportedUSD      float64 `json:"reported_usd"`
+	EstimatedUSD     float64 `json:"estimated_usd"`
+	Priced           bool    `json:"priced"`
+	UnpricedTokens   int64   `json:"unpriced_tokens"`
 }
 
 type costResult struct {
@@ -203,7 +203,7 @@ func usageByModel(ctx context.Context, db *pgxpool.Pool, f usageFilter) ([]dimAg
   COALESCE(sum(u.input_tokens),0)::bigint, COALESCE(sum(u.output_tokens),0)::bigint,
   COALESCE(sum(u.cache_read_tokens),0)::bigint, COALESCE(sum(u.cache_write_tokens),0)::bigint,
   COALESCE(sum(u.task_count),0)::bigint, COALESCE(sum(u.cost_usd_ticks),0)::bigint
-FROM console_ro.usage_hourly u ` + where + `
+FROM console_ro.usage_events u ` + where + `
 GROUP BY u.provider, u.model`
 	rows, err := scanDimModelRows(ctx, db, sql, args)
 	if err != nil {
@@ -220,7 +220,7 @@ func usageByWorkspace(ctx context.Context, db *pgxpool.Pool, f usageFilter) ([]d
   COALESCE(sum(u.input_tokens),0)::bigint, COALESCE(sum(u.output_tokens),0)::bigint,
   COALESCE(sum(u.cache_read_tokens),0)::bigint, COALESCE(sum(u.cache_write_tokens),0)::bigint,
   COALESCE(sum(u.task_count),0)::bigint, COALESCE(sum(u.cost_usd_ticks),0)::bigint
-FROM console_ro.usage_hourly u ` + where + `
+FROM console_ro.usage_events u ` + where + `
 GROUP BY u.workspace_id, u.workspace_name, u.provider, u.model`
 	rows, err := scanDimModelRows(ctx, db, sql, args)
 	if err != nil {
@@ -237,7 +237,7 @@ func usageByProvider(ctx context.Context, db *pgxpool.Pool, f usageFilter) ([]di
   COALESCE(sum(u.input_tokens),0)::bigint, COALESCE(sum(u.output_tokens),0)::bigint,
   COALESCE(sum(u.cache_read_tokens),0)::bigint, COALESCE(sum(u.cache_write_tokens),0)::bigint,
   COALESCE(sum(u.task_count),0)::bigint, COALESCE(sum(u.cost_usd_ticks),0)::bigint
-FROM console_ro.usage_hourly u ` + where + `
+FROM console_ro.usage_events u ` + where + `
 GROUP BY u.provider, u.model`
 	rows, err := scanDimModelRows(ctx, db, sql, args)
 	if err != nil {
@@ -254,7 +254,7 @@ func usageByAgent(ctx context.Context, db *pgxpool.Pool, f usageFilter) ([]dimAg
   COALESCE(sum(u.input_tokens),0)::bigint, COALESCE(sum(u.output_tokens),0)::bigint,
   COALESCE(sum(u.cache_read_tokens),0)::bigint, COALESCE(sum(u.cache_write_tokens),0)::bigint,
   COALESCE(sum(u.task_count),0)::bigint, COALESCE(sum(u.cost_usd_ticks),0)::bigint
-FROM console_ro.usage_hourly u ` + where + `
+FROM console_ro.usage_events u ` + where + `
 GROUP BY u.agent_id, u.agent_name, u.workspace_name, u.provider, u.model`
 	rows, err := scanDimModelRows(ctx, db, sql, args)
 	if err != nil {
@@ -279,11 +279,11 @@ type dayPoint struct {
 
 func usageDaily(ctx context.Context, db *pgxpool.Pool, f usageFilter) ([]dayPoint, error) {
 	where, args := f.where()
-	sql := `SELECT (u.bucket_hour AT TIME ZONE 'UTC')::date::text, u.provider, u.model,
+	sql := `SELECT (u.created_at AT TIME ZONE 'UTC')::date::text, u.provider, u.model,
   COALESCE(sum(u.input_tokens),0)::bigint, COALESCE(sum(u.output_tokens),0)::bigint,
   COALESCE(sum(u.cache_read_tokens),0)::bigint, COALESCE(sum(u.cache_write_tokens),0)::bigint,
   COALESCE(sum(u.task_count),0)::bigint, COALESCE(sum(u.cost_usd_ticks),0)::bigint
-FROM console_ro.usage_hourly u ` + where + `
+FROM console_ro.usage_events u ` + where + `
 GROUP BY 1, u.provider, u.model`
 	rows, err := db.Query(ctx, sql, args...)
 	if err != nil {

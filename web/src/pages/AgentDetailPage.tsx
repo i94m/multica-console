@@ -19,7 +19,8 @@ export default function AgentDetailPage() {
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data) return null;
-  const { agent: a, stats, usage_totals, usage_series, usage_by_model, skills, recent_tasks } = data;
+  const { agent: a, stats, contributions, usage_totals, usage_series, usage_by_model, skills, recent_tasks } = data;
+  const contrib = contributions ?? {};
 
   const tiles = [
     { label: "30 天任务", value: formatNumber(stats.tasks_30d), hint: `成功 ${stats.completed_30d} · 失败 ${stats.failed_30d} · 取消 ${stats.cancelled_30d}`, icon: <Zap className="h-4 w-4" />, tone: "bg-brand-50 text-brand-600" },
@@ -137,6 +138,20 @@ export default function AgentDetailPage() {
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]">
               <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400" style={{ width: `${Math.min(100, (stats.success_rate || 0) * 100)}%` }} />
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-black/[0.025] p-2.5">
+              <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-faint">负责 Issue</div>
+              <div className="mt-1 font-display text-base font-extrabold tabular-nums tracking-[-0.03em]">{a.done_issue_count ?? 0}/{a.assigned_issue_count ?? 0}</div>
+            </div>
+            <div className="rounded-2xl bg-black/[0.025] p-2.5">
+              <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-faint">30天评论</div>
+              <div className="mt-1 font-display text-base font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(contrib.comments_30d ?? 0)}</div>
+            </div>
+            <div className="rounded-2xl bg-black/[0.025] p-2.5">
+              <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-faint">平台动作</div>
+              <div className="mt-1 font-display text-base font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(contrib.actions_30d ?? 0)}</div>
             </div>
           </div>
         </Card>

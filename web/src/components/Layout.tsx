@@ -10,6 +10,7 @@ import {
   LogOut,
   Server,
   Sparkles,
+  Trophy,
   Users,
 } from "lucide-react";
 import { useAuth } from "@/auth";
@@ -21,6 +22,7 @@ import { Dialog } from "@/components/ui/dialog";
 
 const navItems = [
   { to: "/", label: "概览", icon: LayoutDashboard, end: true },
+  { to: "/rankings", label: "排行榜", icon: Trophy },
   { to: "/usage", label: "用量", icon: Activity },
   { to: "/workspaces", label: "工作区", icon: FolderKanban },
   { to: "/users", label: "用户", icon: Users },

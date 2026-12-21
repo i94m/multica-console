@@ -10,15 +10,22 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	days := parseDays(r)
 
 	var counts struct {
-		Users          int `json:"users"`
-		Workspaces     int `json:"workspaces"`
-		Agents         int `json:"agents"`
-		ArchivedAgents int `json:"archived_agents"`
-		Skills         int `json:"skills"`
-		Issues         int `json:"issues"`
-		Projects       int `json:"projects"`
-		RuntimesOnline int `json:"runtimes_online"`
-		RuntimesTotal  int `json:"runtimes_total"`
+		Users           int   `json:"users"`
+		Workspaces      int   `json:"workspaces"`
+		Agents          int   `json:"agents"`
+		ArchivedAgents  int   `json:"archived_agents"`
+		Skills          int   `json:"skills"`
+		Issues          int   `json:"issues"`
+		Projects        int   `json:"projects"`
+		RuntimesOnline  int   `json:"runtimes_online"`
+		RuntimesTotal   int   `json:"runtimes_total"`
+		IssuesDone      int   `json:"issues_done"`
+		IssuesOpen      int   `json:"issues_open"`
+		Docs            int   `json:"docs"`
+		Comments        int   `json:"comments"`
+		ChatSessions    int   `json:"chat_sessions"`
+		Attachments     int   `json:"attachments"`
+		AttachmentBytes int64 `json:"attachment_bytes"`
 	}
 	err := s.roDB.QueryRow(ctx, `
 SELECT
@@ -30,9 +37,18 @@ SELECT
   (SELECT count(*) FROM console_ro.issues)::int,
   (SELECT count(*) FROM console_ro.projects WHERE archived_at IS NULL)::int,
   (SELECT count(*) FROM console_ro.runtimes WHERE status = 'online')::int,
-  (SELECT count(*) FROM console_ro.runtimes)::int`).Scan(
+  (SELECT count(*) FROM console_ro.runtimes)::int,
+  (SELECT count(*) FROM console_ro.issues WHERE status_category = 'done')::int,
+  (SELECT count(*) FROM console_ro.issues WHERE status_category IN ('unstarted', 'started'))::int,
+  (SELECT count(*) FROM console_ro.docs)::int,
+  (SELECT count(*) FROM console_ro.comments WHERE deleted_at IS NULL)::int,
+  (SELECT count(*) FROM console_ro.chat_sessions)::int,
+  (SELECT count(*) FROM console_ro.attachments)::int,
+  (SELECT COALESCE(sum(size_bytes),0)::bigint FROM console_ro.attachments)`).Scan(
 		&counts.Users, &counts.Workspaces, &counts.Agents, &counts.ArchivedAgents,
-		&counts.Skills, &counts.Issues, &counts.Projects, &counts.RuntimesOnline, &counts.RuntimesTotal)
+		&counts.Skills, &counts.Issues, &counts.Projects, &counts.RuntimesOnline, &counts.RuntimesTotal,
+		&counts.IssuesDone, &counts.IssuesOpen, &counts.Docs, &counts.Comments, &counts.ChatSessions,
+		&counts.Attachments, &counts.AttachmentBytes)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "加载统计失败")
 		return
@@ -116,12 +132,12 @@ GROUP BY 1`, days); err == nil {
 	for _, p := range daily {
 		t := taskByDay[p.Date]
 		trend = append(trend, map[string]any{
-			"date":          p.Date,
-			"input_tokens":  p.InputTokens,
-			"output_tokens": p.OutputTokens,
-			"total_tokens":  p.TotalTokens,
-			"cost_usd":      p.CostUSD,
-			"tasks_total":   t[0],
+			"date":            p.Date,
+			"input_tokens":    p.InputTokens,
+			"output_tokens":   p.OutputTokens,
+			"total_tokens":    p.TotalTokens,
+			"cost_usd":        p.CostUSD,
+			"tasks_total":     t[0],
 			"tasks_completed": t[1],
 			"tasks_failed":    t[2],
 			"tasks_cancelled": t[3],
@@ -145,7 +161,7 @@ LEFT JOIN (
 ) t ON t.agent_id = a.id
 LEFT JOIN (
  SELECT agent_id, sum(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens)::bigint tokens
- FROM console_ro.usage_hourly WHERE bucket_hour >= now() - make_interval(days => $1)
+ FROM console_ro.usage_events WHERE created_at >= now() - make_interval(days => $1)
  GROUP BY agent_id
 ) u ON u.agent_id = a.id
 WHERE a.archived_at IS NULL
@@ -206,18 +222,50 @@ GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, days); err == nil {
 	if err := s.roDB.QueryRow(ctx, `
 SELECT watermark_at, last_run_finished_at, last_run_rows, last_error
 FROM console_ro.rollup_state ORDER BY id LIMIT 1`).Scan(&watermark, &lastFinished, &lastRows, &lastError); err == nil {
-	rollup = map[string]any{
-		"watermark_at":         watermark,
-		"last_run_finished_at": lastFinished,
-		"last_run_rows":        lastRows,
-		"last_error":           lastError,
+		rollup = map[string]any{
+			"watermark_at":         watermark,
+			"last_run_finished_at": lastFinished,
+			"last_run_rows":        lastRows,
+			"last_error":           lastError,
+		}
 	}
-}
 
 	var dbSize int64
 	_ = s.roDB.QueryRow(ctx, `SELECT pg_database_size(current_database())::bigint`).Scan(&dbSize)
 
+	issueByCategory := make([]map[string]any, 0)
+	if rows, err := s.roDB.Query(ctx, `
+SELECT status_category, count(*)::int FROM console_ro.issues GROUP BY 1 ORDER BY 2 DESC`); err == nil {
+		for rows.Next() {
+			var category string
+			var n int
+			if rows.Scan(&category, &n) == nil {
+				issueByCategory = append(issueByCategory, map[string]any{"category": category, "count": n})
+			}
+		}
+		rows.Close()
+	}
+	doneRate := 0.0
+	if counts.Issues > 0 {
+		doneRate = float64(counts.IssuesDone) / float64(counts.Issues)
+	}
+	var memberComments, agentComments int
+	_ = s.roDB.QueryRow(ctx, `
+SELECT count(*) FILTER (WHERE author_type = 'member')::int,
+ count(*) FILTER (WHERE author_type = 'agent')::int
+FROM console_ro.comments WHERE deleted_at IS NULL`).Scan(&memberComments, &agentComments)
+
 	writeJSON(w, http.StatusOK, map[string]any{
+		"issue_summary": map[string]any{
+			"total": counts.Issues, "done": counts.IssuesDone, "open": counts.IssuesOpen,
+			"done_rate": doneRate, "by_category": issueByCategory,
+		},
+		"collab": map[string]any{
+			"docs": counts.Docs, "comments": counts.Comments,
+			"member_comments": memberComments, "agent_comments": agentComments,
+			"chat_sessions": counts.ChatSessions, "attachments": counts.Attachments,
+			"attachment_bytes": counts.AttachmentBytes,
+		},
 		"generated_at":    time.Now().UTC(),
 		"days":            days,
 		"counts":          counts,

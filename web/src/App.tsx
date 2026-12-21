@@ -16,6 +16,7 @@ import AgentDetailPage from "@/pages/AgentDetailPage";
 import SkillsPage from "@/pages/SkillsPage";
 import SkillDetailPage from "@/pages/SkillDetailPage";
 import RuntimesPage from "@/pages/RuntimesPage";
+import RankingsPage from "@/pages/RankingsPage";
 
 export default function App() {
   const [user, setUser] = useState<AdminUser | null | undefined>(undefined);
@@ -50,6 +51,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<OverviewPage />} />
+          <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/usage" element={<UsagePage />} />
           <Route path="/workspaces" element={<WorkspacesPage />} />
           <Route path="/workspaces/:id" element={<WorkspaceDetailPage />} />

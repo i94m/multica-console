@@ -27,6 +27,11 @@ import {
   Sparkles,
   Users,
   Zap,
+  MessageSquare,
+  FileText,
+  MessagesSquare,
+  Paperclip,
+  Trophy,
 } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import {
@@ -85,6 +90,14 @@ export default function OverviewPage() {
   if (!data) return null;
 
   const { counts, tasks, usage_totals, trend, model_share, top_agents, failures, runtime_status, rollup, system, active_users } = data;
+  const issueSummary = data.issue_summary ?? {};
+  const collab = data.collab ?? {};
+  const categoryMeta: Record<string, { label: string; dot: string }> = {
+    done: { label: "已完成", dot: "bg-emerald-500" },
+    started: { label: "进行中", dot: "bg-sky-500" },
+    unstarted: { label: "待开始", dot: "bg-amber-400" },
+    closed: { label: "已关闭", dot: "bg-slate-400" },
+  };
   const totalTaskDone = (tasks?.completed ?? 0) + (tasks?.failed ?? 0) + (tasks?.cancelled ?? 0);
   const successRate = totalTaskDone ? tasks.completed / totalTaskDone : 0;
   const runtimePct = counts.runtimes_total ? counts.runtimes_online / counts.runtimes_total : 0;
@@ -100,6 +113,12 @@ export default function OverviewPage() {
         description="Multica 实例的 Token 流动、任务执行与运行节点，一屏掌握。"
         actions={
           <>
+            <Link
+              to="/rankings"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-white shadow-[0_8px_20px_-10px_rgba(17,19,24,0.65)] transition hover:bg-ink-soft"
+            >
+              <Trophy className="h-3.5 w-3.5 text-acid" /> 查看排行榜
+            </Link>
             <Select value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-32">
               <option value={7}>近 7 天</option>
               <option value={14}>近 14 天</option>
@@ -307,6 +326,115 @@ export default function OverviewPage() {
           icon={<Users className="h-4 w-4" />}
           iconCls="bg-violet-50 text-violet-600"
         />
+      </div>
+
+      {/* Issue health + collaboration */}
+      <div className="grid grid-cols-12 gap-4">
+        <Card className="col-span-12 overflow-hidden p-6 lg:col-span-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint">Issue 健康度</div>
+              <h3 className="mt-1 font-display text-lg font-bold tracking-[-0.025em]">Issue 完成度</h3>
+              <p className="mt-1 text-xs text-ink-muted">全部工作区当前 Issue 状态分布</p>
+            </div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <Activity className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="font-display text-[40px] font-extrabold leading-none tracking-[-0.045em]">
+                {issueSummary.total ? formatPercent(issueSummary.done_rate ?? 0, 1) : "-"}
+              </span>
+              <span className="ml-2 text-xs text-ink-muted">
+                {formatNumber(issueSummary.done ?? 0)} / {formatNumber(issueSummary.total ?? 0)} 已完成
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(issueSummary.by_category ?? []).map((c: any) => {
+                const meta = categoryMeta[c.category] ?? { label: c.category, dot: "bg-ink-faint" };
+                return (
+                  <span key={c.category} className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.035] px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                    <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                    {meta.label} {formatNumber(c.count)}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-black/[0.05]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all"
+              style={{ width: `${Math.min(100, (issueSummary.done_rate ?? 0) * 100)}%` }}
+            />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2.5 border-t border-black/[0.05] pt-4 text-xs">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">待推进</div>
+              <div className="mt-1 font-display text-lg font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(issueSummary.open ?? 0)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">总 Issue</div>
+              <div className="mt-1 font-display text-lg font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(issueSummary.total ?? 0)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-faint">工作区</div>
+              <div className="mt-1 font-display text-lg font-extrabold tabular-nums tracking-[-0.03em]">{formatNumber(counts.workspaces)}</div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="col-span-12 overflow-hidden bg-gradient-to-br from-white via-white to-brand-50/50 p-6 lg:col-span-7">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint">Collaboration</div>
+              <h3 className="mt-1 font-display text-lg font-bold tracking-[-0.025em]">协作与内容资产</h3>
+              <p className="mt-1 text-xs text-ink-muted">成员与 Agent 的讨论、文档沉淀、对话与附件</p>
+            </div>
+            <span className="rounded-full bg-white/80 px-3 py-1.5 text-[10px] font-semibold text-ink-muted shadow-sm">
+              累计数据
+            </span>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              {
+                label: "评论",
+                value: formatNumber(collab.comments ?? 0),
+                sub: `成员 ${formatNumber(collab.member_comments ?? 0)} · Agent ${formatNumber(collab.agent_comments ?? 0)}`,
+                icon: <MessageSquare className="h-4 w-4" />,
+                tone: "bg-brand-50 text-brand-600",
+              },
+              {
+                label: "文档",
+                value: formatNumber(collab.docs ?? 0),
+                sub: "工作区知识库",
+                icon: <FileText className="h-4 w-4" />,
+                tone: "bg-emerald-50 text-emerald-600",
+              },
+              {
+                label: "对话会话",
+                value: formatNumber(collab.chat_sessions ?? 0),
+                sub: "Agent 聊天记录",
+                icon: <MessagesSquare className="h-4 w-4" />,
+                tone: "bg-violet-50 text-violet-600",
+              },
+              {
+                label: "附件",
+                value: formatNumber(collab.attachments ?? 0),
+                sub: formatBytes(collab.attachment_bytes ?? 0),
+                icon: <Paperclip className="h-4 w-4" />,
+                tone: "bg-amber-50 text-amber-600",
+              },
+            ].map((item) => (
+              <div key={item.label} className="rounded-2xl border border-black/[0.05] bg-white/85 p-3.5 shadow-[0_1px_2px_rgba(17,19,24,0.02)]">
+                <div className={`flex h-7 w-7 items-center justify-center rounded-xl ${item.tone}`}>{item.icon}</div>
+                <div className="mt-2.5 font-display text-xl font-extrabold tabular-nums tracking-[-0.035em]">{item.value}</div>
+                <div className="mt-0.5 text-[11px] font-semibold text-ink-soft">{item.label}</div>
+                <div className="mt-0.5 truncate text-[10px] text-ink-muted" title={item.sub}>{item.sub}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
       </div>
 
       {/* Charts row */}

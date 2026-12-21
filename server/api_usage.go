@@ -61,7 +61,7 @@ func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
 	options["workspaces"] = workspaces
 
 	providers := make([]string, 0)
-	if rows, err := s.roDB.Query(ctx, `SELECT DISTINCT provider FROM console_ro.usage_hourly ORDER BY 1`); err == nil {
+	if rows, err := s.roDB.Query(ctx, `SELECT DISTINCT provider FROM console_ro.usage_events ORDER BY 1`); err == nil {
 		for rows.Next() {
 			var p string
 			if rows.Scan(&p) == nil {
@@ -74,7 +74,7 @@ func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
 
 	modelList := make([]option, 0)
 	if rows, err := s.roDB.Query(ctx, `
-SELECT DISTINCT provider, model FROM console_ro.usage_hourly ORDER BY 1, 2`); err == nil {
+SELECT DISTINCT provider, model FROM console_ro.usage_events ORDER BY 1, 2`); err == nil {
 		for rows.Next() {
 			var o option
 			if rows.Scan(&o.Provider, &o.Model) == nil {
@@ -183,9 +183,9 @@ FROM console_ro.client_usage_daily
 WHERE activity_date >= current_date - ($1::int - 1)`, days).Scan(&activeUsers, &webUsers, &desktopUsers, &installDays)
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"days":   days,
-		"daily":  daily,
-		"by_os":  byOS,
+		"days":       days,
+		"daily":      daily,
+		"by_os":      byOS,
 		"by_version": byVersion,
 		"summary": map[string]any{
 			"active_users":  activeUsers,

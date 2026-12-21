@@ -116,7 +116,7 @@ docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1
 看到一系列 `CREATE VIEW` / `GRANT` 且无报错即可。脚本会：
 
 1. 创建 schema `console_ro`；
-2. 创建 14 个只读视图（工作区、用户、成员、Agent、Skill、Skill 文件、Agent-Skill 关系、Runtime、用量、任务、Issue、项目、客户端活跃、滚动汇总状态）；
+2. 创建只读视图（工作区、用户、成员、Agent、Skill、Skill 文件、Agent-Skill 关系、Runtime、用量事件、任务、Issue、项目、评论、文档、对话、附件、活动日志、客户端活跃、滚动汇总状态等）；
 3. 撤销 PUBLIC 的访问权限；
 4. 撤销 `console_ro` 对 `public` schema 的访问权限，并授予 `console_ro` 对视图的 SELECT 权限；
 5. 设置该 schema 下未来新增表的默认权限。
@@ -396,14 +396,14 @@ cd /opt/multica-console/repo
 docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1 < deploy/views.sql
 docker exec "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -c "
   SELECT count(*) FROM console_ro.workspaces;
-  SELECT count(*) FROM console_ro.usage_hourly;
+  SELECT count(*) FROM console_ro.usage_events;
   SELECT count(*) FROM console_ro.tasks;
 "
 ```
 
 - 如果 `views.sql` 可重新执行且查询正常：无需其他操作；可选把 `.env` 的 `MULTICA_VERSION` 改成新版本号并重新 `up -d`（仅页面显示用）。
 - 如果报 `column ... does not exist`：说明上游改表了。按新表结构更新 `deploy/views.sql` 对应视图；若列类型/顺序变化导致 `CREATE OR REPLACE VIEW` 失败，先 `DROP SCHEMA console_ro CASCADE;` 再重新执行完整的 `deploy/views.sql`，然后刷新控制台页面。
-- 视图依赖的主要原表：`workspace`、`user`、`member`、`agent`、`agent_runtime`、`skill`、`skill_file`、`agent_skill`、`project`、`issue`、`agent_task_queue`、`task_usage_hourly`、`task_usage_hourly_rollup_state`、`client_usage_daily`。旧版本 Multica 若缺少其中某些表（例如 `client_usage_daily`），需要先在 `views.sql` 中删掉对应视图再部署。
+- 视图依赖的主要原表：`workspace`、`user`、`member`、`agent`、`agent_runtime`、`skill`、`skill_file`、`skill_version`、`agent_skill`、`project`、`issue`、`issue_status`、`comment`、`doc`、`chat_session`、`chat_message`、`attachment`、`activity_log`、`agent_task_queue`、`task_usage`、`task_usage_hourly_rollup_state`、`client_usage_daily`。旧版本 Multica 若缺少其中某些表（例如 `client_usage_daily`），需要先在 `views.sql` 中删掉对应视图再部署。
 
 ### 10.3 日志与进程
 
@@ -474,7 +474,7 @@ docker logs --tail 30 multica-console
 | 登录成功但刷新后又回登录页 / Cookie 不生效 | 通过 HTTP 访问但 `COOKIE_SECURE=true`；或 `COOKIE_PATH` 与访问路径不一致；或浏览器里有旧路径 Cookie | 用 HTTPS 访问；确认 `COOKIE_PATH`（`/console` 或 `/`）与挂载路径一致；清除该域名 Cookie 后重试 |
 | 登录提示「用户名或密码错误」 | 初始密码只在首次空库启动时写入；后来改过 `.env` 不会生效 | 用首次密码，或按 10.5 重置管理员 |
 | 登录返回 429「登录尝试过于频繁」 | 触发每 IP 登录限流（10 分钟 20 次） | 等待窗口过期，或重启 `console` 容器清空内存计数器 |
-| 页面指标全是 0 或图表空 | Multica 没有用量数据，或 `MULTICA_VERSION` 只是展示项 | 确认 `console_ro.usage_hourly` / `console_ro.tasks` 有数据；版本号只影响页面展示 |
+| 页面指标全是 0 或图表空 | Multica 没有用量数据，或 `MULTICA_VERSION` 只是展示项 | 确认 `console_ro.usage_events` / `console_ro.tasks` 有数据；版本号只影响页面展示 |
 | `pull access denied` / `unauthorized` / `manifest unknown` | GHCR 包为私有且未登录，或 `CONSOLE_IMAGE_TAG` 写错 | 执行 `docker login ghcr.io`，或把包设为 public；核对 `.env` 中 `CONSOLE_IMAGE_TAG`（默认 `latest`） |
 | `dial tcp ... registry-1.docker.io` 超时 | 无法直连 Docker Hub / GHCR | 配置 Docker daemon 镜像加速或 HTTP 代理；GHCR 需能访问 `ghcr.io` |
 | 本地源码构建卡住 / 下载依赖超时 | 服务器无法直连 npm / proxy.golang.org | 优先改用 GHCR 镜像；或在 `.env` 设置 `NPM_REGISTRY` 与 `GOPROXY`（如腾讯云镜像源）后重试 6.2 的构建命令 |
@@ -497,10 +497,17 @@ docker logs --tail 30 multica-console
 | `skill_files` | Skill 附加文件内容 |
 | `agent_skills` | Agent 与 Skill 的绑定关系、启用状态 |
 | `runtimes` | Runtime 节点状态、Provider、设备、心跳 |
-| `usage_hourly` | `task_usage_hourly` 按小时 Token / 任务 / 成本明细 |
+| `usage_hourly` | `task_usage_hourly` 原始小时汇总（保留兼容） |
+| `usage_events` | 基于 `task_usage` 的任务级用量明细（Token / 成本 / 模型 / Agent / 工作区 / 用户 / 项目），看板与排行榜使用该视图以保证数据完整 |
 | `tasks` | `agent_task_queue` 任务记录与耗时 |
-| `issues` | Issue 编号、状态、优先级、项目等 |
-| `projects` | 项目列表 |
+| `issues` | Issue 编号、状态、状态分类、优先级、项目等 |
+| `projects` | 项目列表及 Issue 数 / 已完成 Issue 数 |
+| `comments` | 评论作者、Issue、时间、解决状态（不含正文） |
+| `docs` | 文档标题、创建者、版本数、时间（不含正文） |
+| `chat_sessions` | Agent 对话会话、创建者、消息数（不含路径与内容） |
+| `attachments` | 附件元信息与大小（不含 URL） |
+| `activity_log` | 活动日志动作、操作者、时间（不含 details） |
+| `task_usage` | `task_usage` 按任务关联用户/工作区/Agent 的用量明细（含发起人归因） |
 | `client_usage_daily` | Web/Desktop 客户端日活跃、版本、OS |
 | `rollup_state` | 用量小时汇总任务水位，用于概览页健康状态 |
 

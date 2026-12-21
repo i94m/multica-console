@@ -116,7 +116,7 @@ export default function AgentsPage() {
                   <div className="rounded-2xl bg-black/[0.025] px-3 py-2">
                     <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-faint">Token</div>
                     <div className="mt-1 truncate font-display text-base font-extrabold tabular-nums tracking-[-0.03em]">{formatTokens(a.tokens_30d)}</div>
-                    <div className="mt-0.5 text-[10px] text-ink-faint">{a.skill_count} Skills</div>
+                    <div className="mt-0.5 truncate text-[10px] text-ink-faint">{a.assigned_issue_count ?? 0} Issues · {a.skill_count} Skills</div>
                   </div>
                   <div className="rounded-2xl bg-black/[0.025] px-3 py-2">
                     <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-faint">成本</div>

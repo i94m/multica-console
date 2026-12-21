@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
-import { Activity, ArrowUpRight, Clock3, MonitorSmartphone, RefreshCw, Sparkles } from "lucide-react";
+import { Activity, ArrowUpRight, Clock3, FileText, MessageSquare, MessagesSquare, MonitorSmartphone, RefreshCw, Sparkles, Zap } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
-import { formatDate, formatDateTime, formatDuration, formatNumber, relativeTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { Breadcrumb, ErrorBlock, LoadingBlock } from "@/components/ui/misc";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,14 @@ export default function UserDetailPage() {
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data) return null;
-  const { user: u, workspaces, activity, tasks, task_stats_30d } = data;
+  const { user: u, workspaces, activity, tasks, task_stats_30d, contributions } = data;
+  const contrib = contributions ?? {};
+  const contribTiles = [
+    { label: "30 天 Token 用量", value: formatTokens(contrib.tokens_30d), hint: `估算成本 ${formatUSD(contrib.cost_usd_30d)}${contrib.unpriced_tokens_30d > 0 ? " · 含未定价" : ""}`, icon: <Activity className="h-4 w-4" />, tone: "bg-brand-50 text-brand-600" },
+    { label: "评论互动", value: formatNumber(contrib.comments_30d), hint: `平台操作 ${formatNumber(contrib.actions_30d)} 次`, icon: <MessageSquare className="h-4 w-4" />, tone: "bg-emerald-50 text-emerald-600" },
+    { label: "创建 Issue", value: formatNumber(contrib.issues_created_30d), hint: `沉淀文档 ${formatNumber(contrib.docs_30d)} 篇`, icon: <FileText className="h-4 w-4" />, tone: "bg-violet-50 text-violet-600" },
+    { label: "对话会话", value: formatNumber(contrib.chat_sessions_30d), hint: `任务成功率 ${formatPercent(contrib.success_rate_30d ?? 0, 1)}`, icon: <MessagesSquare className="h-4 w-4" />, tone: "bg-amber-50 text-amber-600" },
+  ];
 
   const stats = [
     { label: "30 天发起任务", value: formatNumber(task_stats_30d.total), hint: `成功 ${task_stats_30d.completed} · 失败 ${task_stats_30d.failed} · 取消 ${task_stats_30d.cancelled}`, icon: <Activity className="h-4 w-4" />, tone: "bg-brand-50 text-brand-600" },
@@ -69,6 +76,21 @@ export default function UserDetailPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {contribTiles.map((t) => (
+          <Card key={t.label} className="p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-faint">{t.label}</div>
+                <div className="mt-2 truncate font-display text-2xl font-extrabold tracking-[-0.04em]">{t.value}</div>
+                <div className="mt-1 truncate text-[11px] text-ink-muted">{t.hint}</div>
+              </div>
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${t.tone}`}>{t.icon}</div>
+            </div>
+          </Card>
+        ))}
       </div>
 
       <div className="grid grid-cols-12 gap-4">

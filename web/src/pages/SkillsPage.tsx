@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { buildQuery } from "@/lib/api";
-import { relativeTime } from "@/lib/format";
+import { formatBytes, formatNumber, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,7 @@ export default function SkillsPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="rounded-full bg-black/[0.04] px-2 py-1 font-mono text-[10px] font-semibold text-ink-muted">rev {s.revision}</span>
+                  <span className="rounded-full bg-brand-50 px-2 py-1 text-[10px] font-bold text-brand-700">{s.version_count ?? 1} 版</span>
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.035] text-ink transition-all duration-300 group-hover:rotate-45 group-hover:bg-brand-500 group-hover:text-white">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
@@ -99,11 +100,14 @@ export default function SkillsPage() {
                   <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">Agent</div>
                 </div>
                 <div>
-                  <div className="truncate text-[11px] font-bold leading-6 text-ink-soft">{s.creator_name ?? "-"}</div>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">创建者</div>
+                  <div className="font-display text-base font-extrabold tabular-nums">{s.version_count ?? 1}</div>
+                  <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-faint">版本</div>
                 </div>
               </div>
-              <div className="relative mt-3 text-right text-[10px] text-ink-faint">更新于 {relativeTime(s.updated_at)}</div>
+              <div className="relative mt-3 flex items-center justify-between gap-2 text-[10px] text-ink-faint">
+                <span className="truncate">创建者 {s.creator_name ?? "-"} · {formatNumber(s.line_count ?? 0)} 行 · {formatBytes(s.total_bytes ?? 0)}</span>
+                <span className="shrink-0">更新于 {relativeTime(s.updated_at)}</span>
+              </div>
             </Link>
           ))}
           {!items.length && (

@@ -100,7 +100,9 @@ SELECT
     a.created_at,
     a.updated_at,
     a.archived_at,
-    (SELECT count(*) FROM agent_skill ask WHERE ask.agent_id = a.id)::int AS skill_count
+    (SELECT count(*) FROM agent_skill ask WHERE ask.agent_id = a.id)::int AS skill_count,
+    (SELECT count(*) FROM issue i WHERE i.workspace_id = a.workspace_id AND i.assignee_type = 'agent' AND i.assignee_id = a.id)::int AS assigned_issue_count,
+    (SELECT count(*) FROM issue i JOIN issue_status st ON st.workspace_id = i.workspace_id AND st.key = i.status WHERE i.workspace_id = a.workspace_id AND i.assignee_type = 'agent' AND i.assignee_id = a.id AND st.category = 'done')::int AS done_issue_count
 FROM agent a
 JOIN workspace w ON w.id = a.workspace_id
 LEFT JOIN "user" u ON u.id = a.owner_id
@@ -121,7 +123,13 @@ SELECT
     s.revision,
     s.visibility,
     (SELECT count(*) FROM skill_file f WHERE f.skill_id = s.id)::int AS file_count,
-    (SELECT count(*) FROM agent_skill ask WHERE ask.skill_id = s.id)::int AS agent_count
+    (SELECT count(*) FROM agent_skill ask WHERE ask.skill_id = s.id)::int AS agent_count,
+    (SELECT count(*) FROM agent_skill ask WHERE ask.skill_id = s.id AND ask.enabled)::int AS enabled_agent_count,
+    GREATEST(1, (SELECT count(*) FROM skill_version sv WHERE sv.skill_id = s.id))::int AS version_count,
+    octet_length(s.content)::int AS content_bytes,
+    COALESCE((SELECT sum(octet_length(f.content)) FROM skill_file f WHERE f.skill_id = s.id), 0)::bigint AS files_bytes,
+    (octet_length(s.content) + COALESCE((SELECT sum(octet_length(f.content)) FROM skill_file f WHERE f.skill_id = s.id), 0))::bigint AS total_bytes,
+    CASE WHEN s.content = '' THEN 0 ELSE array_length(string_to_array(s.content, E'\n'), 1) END::int AS line_count
 FROM skill s
 JOIN workspace w ON w.id = s.workspace_id
 LEFT JOIN "user" u ON u.id = s.created_by;
@@ -237,10 +245,12 @@ SELECT
     i.creator_id,
     i.created_at,
     i.updated_at,
-    i.last_activity_at
+    i.last_activity_at,
+    COALESCE(st.category, 'unstarted') AS status_category
 FROM issue i
 JOIN workspace w ON w.id = i.workspace_id
-LEFT JOIN project p ON p.id = i.project_id;
+LEFT JOIN project p ON p.id = i.project_id
+LEFT JOIN issue_status st ON st.workspace_id = i.workspace_id AND st.key = i.status;
 
 CREATE OR REPLACE VIEW console_ro.projects AS
 SELECT
@@ -253,7 +263,9 @@ SELECT
     p.priority,
     p.created_at,
     p.updated_at,
-    p.archived_at
+    p.archived_at,
+    (SELECT count(*) FROM issue i WHERE i.project_id = p.id)::int AS issue_count,
+    (SELECT count(*) FROM issue i JOIN issue_status st ON st.workspace_id = i.workspace_id AND st.key = i.status WHERE i.project_id = p.id AND st.category = 'done')::int AS done_issue_count
 FROM project p
 JOIN workspace w ON w.id = p.workspace_id;
 
@@ -285,6 +297,141 @@ SELECT
     last_run_rows,
     last_error
 FROM task_usage_hourly_rollup_state;
+
+CREATE OR REPLACE VIEW console_ro.comments AS
+SELECT
+    c.id,
+    c.workspace_id,
+    w.name AS workspace_name,
+    c.issue_id,
+    c.parent_id,
+    c.author_type,
+    c.author_id,
+    c.type,
+    c.created_at,
+    c.resolved_at,
+    c.deleted_at
+FROM comment c
+JOIN workspace w ON w.id = c.workspace_id;
+
+CREATE OR REPLACE VIEW console_ro.docs AS
+SELECT
+    d.id,
+    d.workspace_id,
+    w.name AS workspace_name,
+    d.title,
+    d.folder_id,
+    d.created_by_type,
+    d.created_by_id,
+    d.updated_by_type,
+    d.updated_by_id,
+    d.version_count,
+    d.visibility,
+    d.created_at,
+    d.updated_at
+FROM doc d
+JOIN workspace w ON w.id = d.workspace_id;
+
+CREATE OR REPLACE VIEW console_ro.chat_sessions AS
+SELECT
+    cs.id,
+    cs.workspace_id,
+    w.name AS workspace_name,
+    cs.agent_id,
+    a.name AS agent_name,
+    cs.creator_id,
+    u.name AS creator_name,
+    cs.status,
+    cs.project_id,
+    cs.created_at,
+    cs.updated_at,
+    (SELECT count(*) FROM chat_message cm WHERE cm.chat_session_id = cs.id)::int AS message_count
+FROM chat_session cs
+JOIN workspace w ON w.id = cs.workspace_id
+LEFT JOIN agent a ON a.id = cs.agent_id
+LEFT JOIN "user" u ON u.id = cs.creator_id;
+
+CREATE OR REPLACE VIEW console_ro.attachments AS
+SELECT
+    a.id,
+    a.workspace_id,
+    w.name AS workspace_name,
+    a.issue_id,
+    a.comment_id,
+    a.uploader_type,
+    a.uploader_id,
+    a.filename,
+    a.content_type,
+    a.size_bytes,
+    a.created_at
+FROM attachment a
+JOIN workspace w ON w.id = a.workspace_id;
+
+CREATE OR REPLACE VIEW console_ro.task_usage AS
+SELECT
+    tu.task_id,
+    t.agent_id,
+    a.name AS agent_name,
+    a.workspace_id,
+    w.name AS workspace_name,
+    t.issue_id,
+    t.initiator_user_id,
+    t.originator_user_id,
+    COALESCE(t.initiator_user_id, t.originator_user_id) AS user_id,
+    tu.provider,
+    tu.model,
+    tu.input_tokens,
+    tu.output_tokens,
+    tu.cache_read_tokens,
+    tu.cache_write_tokens,
+    tu.cost_usd_ticks,
+    tu.created_at
+FROM task_usage tu
+JOIN agent_task_queue t ON t.id = tu.task_id
+JOIN agent a ON a.id = t.agent_id
+JOIN workspace w ON w.id = a.workspace_id;
+
+CREATE OR REPLACE VIEW console_ro.usage_events AS
+SELECT
+    tu.task_id,
+    tu.created_at,
+    a.workspace_id,
+    w.name AS workspace_name,
+    t.runtime_id,
+    t.agent_id,
+    a.name AS agent_name,
+    t.issue_id,
+    i.project_id,
+    p.title AS project_name,
+    COALESCE(t.initiator_user_id, t.originator_user_id) AS user_id,
+    tu.provider,
+    tu.model,
+    tu.input_tokens,
+    tu.output_tokens,
+    tu.cache_read_tokens,
+    tu.cache_write_tokens,
+    tu.cost_usd_ticks,
+    1::bigint AS task_count,
+    1::bigint AS event_count
+FROM task_usage tu
+JOIN agent_task_queue t ON t.id = tu.task_id
+JOIN agent a ON a.id = t.agent_id
+JOIN workspace w ON w.id = a.workspace_id
+LEFT JOIN issue i ON i.id = t.issue_id
+LEFT JOIN project p ON p.id = i.project_id;
+
+CREATE OR REPLACE VIEW console_ro.activity_log AS
+SELECT
+    al.id,
+    al.workspace_id,
+    w.name AS workspace_name,
+    al.issue_id,
+    al.actor_type,
+    al.actor_id,
+    al.action,
+    al.created_at
+FROM activity_log al
+JOIN workspace w ON w.id = al.workspace_id;
 
 -- Permissions: console_ro can only read the views above.
 REVOKE ALL ON ALL TABLES IN SCHEMA console_ro FROM PUBLIC;
