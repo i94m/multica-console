@@ -43,6 +43,14 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined });
 }
 
+export function apiPut<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined });
+}
+
+export function apiDelete<T>(path: string): Promise<T> {
+  return request<T>(path, { method: "DELETE" });
+}
+
 export function buildQuery(params: Record<string, string | number | undefined | null>) {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {

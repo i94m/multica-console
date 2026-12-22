@@ -1,0 +1,537 @@
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
+import { useFetch } from "@/lib/useFetch";
+import { apiDelete, apiPost, apiPut } from "@/lib/api";
+import { formatDate, relativeTime } from "@/lib/format";
+import { permissionLabel, ROLE_LABELS, useAuth } from "@/auth";
+import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { RefreshButton } from "@/components/RefreshButton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+
+interface Account {
+  id: string;
+  username: string;
+  role: string;
+  permissions: string[];
+  effective_permissions: string[];
+  created_at: string;
+  updated_at: string;
+  last_login_at: string | null;
+}
+
+interface PermDef {
+  key: string;
+  label: string;
+}
+
+type Role = "super_admin" | "user";
+
+function RoleBadge({ role }: { role: string }) {
+  return role === "super_admin" ? (
+    <Badge variant="violet">{ROLE_LABELS.super_admin}</Badge>
+  ) : (
+    <Badge variant="secondary">{ROLE_LABELS[role] ?? role}</Badge>
+  );
+}
+
+function PermissionChips({ account }: { account: Account }) {
+  if (account.role === "super_admin") {
+    return <span className="text-[11px] font-medium text-violet">全部页面权限 + 账号管理</span>;
+  }
+  if (!account.permissions.length) {
+    return <span className="text-[11px] text-ink-faint">未分配页面权限</span>;
+  }
+  return (
+    <div className="flex flex-wrap gap-1">
+      {account.permissions.map((p) => (
+        <span key={p} className="tag" style={{ height: 20 }}>
+          {permissionLabel(p)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function PermissionPicker({
+  defs,
+  value,
+  onChange,
+  disabled,
+}: {
+  defs: PermDef[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  disabled?: boolean;
+}) {
+  if (disabled) {
+    return (
+      <div className="rounded-[10px] border border-dashed border-line bg-paper px-3 py-3 text-[11px] leading-relaxed text-ink-muted">
+        超级管理员默认拥有全部页面权限和「账号管理」权限，无需单独勾选。
+      </div>
+    );
+  }
+  const toggle = (key: string) => {
+    onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
+  };
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {defs.map((p) => {
+        const checked = value.includes(p.key);
+        return (
+          <label
+            key={p.key}
+            className={`flex cursor-pointer items-center gap-2 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors ${
+              checked ? "border-cobalt bg-cobalt-50 text-cobalt-700" : "border-line bg-surface text-ink-soft hover:bg-hover"
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5"
+              style={{ accentColor: "var(--cobalt)" }}
+              checked={checked}
+              onChange={() => toggle(p.key)}
+            />
+            {p.label}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function AccountDialog({
+  open,
+  account,
+  defs,
+  currentUserId,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  account: Account | null;
+  defs: PermDef[];
+  currentUserId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const editing = !!account;
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role>("user");
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const selfEdit = editing && account?.id === currentUserId;
+
+  useEffect(() => {
+    if (!open) return;
+    if (account) {
+      setUsername(account.username);
+      setPassword("");
+      setRole(account.role === "super_admin" ? "super_admin" : "user");
+      setPermissions(account.permissions ?? []);
+    } else {
+      setUsername("");
+      setPassword("");
+      setRole("user");
+      setPermissions([]);
+    }
+  }, [open, account]);
+
+  const submit = async () => {
+    if (editing) {
+      setBusy(true);
+      try {
+        await apiPut(`/api/accounts/${account!.id}`, { role, permissions: role === "super_admin" ? [] : permissions });
+        toast.success("账号已更新");
+        onSaved();
+        onClose();
+      } catch (err: any) {
+        toast.error(err?.message ?? "更新失败");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    if (!username.trim()) {
+      toast.error("请输入用户名");
+      return;
+    }
+    if (password.length < 8) {
+      toast.error("密码至少 8 位");
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiPost("/api/accounts", {
+        username: username.trim(),
+        password,
+        role,
+        permissions: role === "super_admin" ? [] : permissions,
+      });
+      toast.success("账号已创建");
+      onSaved();
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message ?? "创建失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-5">
+        <DialogHeader>
+          <DialogTitle>{editing ? `编辑账号 · ${account?.username}` : "新建账号"}</DialogTitle>
+          <DialogDescription>
+            {editing ? "调整该账号的角色与可访问的页面权限，保存后立即生效。" : "创建一个控制台登录账号，并分配角色与页面权限。"}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {!editing && (
+            <>
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-ink-soft">用户名</div>
+                <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="例如 zhangsan" autoComplete="off" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-ink-soft">初始密码（至少 8 位）</div>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="请输入至少 8 位密码"
+                  autoComplete="new-password"
+                />
+              </div>
+            </>
+          )}
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-ink-soft">角色</div>
+            <Select value={role} onValueChange={(v) => setRole(v as Role)} disabled={selfEdit}>
+              <SelectTrigger aria-label="角色">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">普通用户</SelectItem>
+                <SelectItem value="super_admin">超级管理员</SelectItem>
+              </SelectContent>
+            </Select>
+            {selfEdit && <div className="text-[11px] text-ink-muted">不能修改当前登录账号的角色。</div>}
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold text-ink-soft">页面权限</div>
+            <PermissionPicker defs={defs} value={permissions} onChange={setPermissions} disabled={role === "super_admin"} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            取消
+          </Button>
+          <Button type="button" variant="brand" disabled={busy} onClick={submit}>
+            {busy ? "保存中..." : editing ? "保存" : "创建"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ResetPasswordDialog({
+  target,
+  onClose,
+}: {
+  target: Account | null;
+  onClose: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (target) setPassword("");
+  }, [target]);
+
+  const submit = async () => {
+    if (!target) return;
+    if (password.length < 8) {
+      toast.error("密码至少 8 位");
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiPost(`/api/accounts/${target.id}/password`, { password });
+      toast.success(`已重置 ${target.username} 的密码，该账号需重新登录`);
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message ?? "重置密码失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={!!target} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-sm p-5">
+        <DialogHeader>
+          <DialogTitle>重置密码</DialogTitle>
+          <DialogDescription>为账号 {target?.username} 设置新密码，重置后该账号的所有登录会话会立即失效。</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-ink-soft">新密码（至少 8 位）</div>
+          <Input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="请输入至少 8 位的新密码"
+            autoComplete="new-password"
+          />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            取消
+          </Button>
+          <Button type="button" variant="brand" disabled={busy} onClick={submit}>
+            {busy ? "保存中..." : "重置密码"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function AccountsPage() {
+  const { user } = useAuth();
+  const { data, loading, error, reload } = useFetch<any>("/api/accounts");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Account | null>(null);
+  const [pwdTarget, setPwdTarget] = useState<Account | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const items: Account[] = data?.items ?? [];
+  const defs: PermDef[] = useMemo(() => {
+    const fromServer = data?.available_permissions;
+    if (Array.isArray(fromServer) && fromServer.length) return fromServer;
+    return [
+      { key: "overview", label: "概览" },
+      { key: "rankings", label: "排行榜" },
+      { key: "usage", label: "用量" },
+      { key: "workspaces", label: "工作区" },
+      { key: "users", label: "用户" },
+      { key: "agents", label: "Agent" },
+      { key: "skills", label: "Skill" },
+      { key: "runtimes", label: "运行时" },
+    ];
+  }, [data]);
+
+  if (loading && !data) return <LoadingBlock />;
+  if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
+
+  const superCount = items.filter((a) => a.role === "super_admin").length;
+  const userCount = items.length - superCount;
+
+  const openCreate = () => {
+    setEditTarget(null);
+    setDialogOpen(true);
+  };
+  const openEdit = (a: Account) => {
+    setEditTarget(a);
+    setDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiDelete(`/api/accounts/${deleteTarget.id}`);
+      toast.success(`已删除账号 ${deleteTarget.username}`);
+      setDeleteTarget(null);
+      reload();
+    } catch (err: any) {
+      toast.error(err?.message ?? "删除失败");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        index="09"
+        eyebrow="ACCOUNTS"
+        suffix={`${items.length} 个账号`}
+        title="账号管理"
+        description="管理控制台登录账号、角色与每个页面的访问权限。"
+        actions={
+          <>
+            <RefreshButton loading={loading} error={error} onRefresh={reload} />
+            <Button type="button" variant="brand" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> 新建账号
+            </Button>
+          </>
+        }
+      />
+
+      <Ribbon>
+        <RibbonCell label="控制台账号" tone="cobalt" value={items.length} sub="包含超级管理员与普通用户" />
+        <RibbonCell label="超级管理员" tone="violet" value={superCount} sub="拥有全部页面权限及账号管理能力" />
+        <RibbonCell label="普通用户" tone="teal" value={userCount} sub="仅可访问被授权的页面" />
+        <RibbonCell label="可分配页面" tone="amber" value={defs.length} sub="按页面粒度控制访问" />
+      </Ribbon>
+
+      <section className="panel" style={{ marginTop: 20 }}>
+        <div className="panel-head">
+          <div>
+            <div className="panel-title">控制台账号</div>
+            <div className="panel-sub">超级管理员可创建、编辑、重置密码或删除账号，普通账号的页面权限立即生效。</div>
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>账号</TableHead>
+              <TableHead>角色</TableHead>
+              <TableHead>页面权限</TableHead>
+              <TableHead>最近登录</TableHead>
+              <TableHead>创建时间</TableHead>
+              <TableHead className="text-right">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((a) => {
+              const self = a.id === user?.id;
+              return (
+                <TableRow key={a.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <span className="avatar-sm h-8 w-8 text-xs">{(a.username ?? "A").slice(0, 1).toUpperCase()}</span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-bold text-ink">
+                          {a.username}
+                          {self && <span className="ml-1.5 text-[10px] font-semibold text-ink-faint">（当前账号）</span>}
+                        </div>
+                        <div className="mt-0.5 font-mono text-[9px] text-ink-faint">ID {a.id.slice(0, 8)}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <RoleBadge role={a.role} />
+                  </TableCell>
+                  <TableCell>
+                    <PermissionChips account={a} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-[11.5px] font-semibold text-ink-soft">
+                      {a.last_login_at ? relativeTime(a.last_login_at) : "从未登录"}
+                    </div>
+                    <div className="mt-1 font-mono text-[9px] text-ink-faint">{a.last_login_at ? formatDate(a.last_login_at) : "—"}</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-[10px] text-ink-muted">{formatDate(a.created_at)}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1.5">
+                      <Button type="button" variant="secondary" size="sm" onClick={() => openEdit(a)}>
+                        <Pencil className="h-3.5 w-3.5" /> 编辑
+                      </Button>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setPwdTarget(a)}>
+                        <KeyRound className="h-3.5 w-3.5" /> 重置密码
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-danger hover:bg-danger-50 hover:text-danger"
+                        disabled={self || (a.role === "super_admin" && superCount <= 1)}
+                        title={self ? "不能删除当前登录账号" : undefined}
+                        onClick={() => setDeleteTarget(a)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> 删除
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {!items.length && (
+              <TableRow>
+                <TableCell colSpan={6}>
+                  <div className="py-10 text-center text-xs text-ink-muted">暂无账号</div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </section>
+
+      <NoteStrip
+        lead="说明"
+        items={[
+          "超级管理员拥有全部页面权限，并且是唯一可以进入「账号管理」、管理其他账号的角色。",
+          "普通用户只能看到并访问被勾选的页面，前端导航和后端接口都会按权限拦截。",
+          "系统至少保留一个超级管理员，且不能删除或降级当前登录账号，避免将自己锁在门外。",
+        ]}
+      />
+      <PageFoot left="ATLAS / ACCESS · 账号管理" />
+
+      <AccountDialog
+        open={dialogOpen}
+        account={editTarget}
+        defs={defs}
+        currentUserId={user?.id ?? ""}
+        onClose={() => setDialogOpen(false)}
+        onSaved={reload}
+      />
+      <ResetPasswordDialog target={pwdTarget} onClose={() => setPwdTarget(null)} />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除账号 {deleteTarget?.username}？</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后该账号将无法登录控制台，其所有登录会话会立即失效，此操作不可恢复。
+              {deleteTarget?.role === "super_admin" && " 该账号是超级管理员，请确认仍有其他超级管理员。"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-danger text-white hover:bg-danger/90"
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {deleting ? "删除中..." : "删除账号"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

@@ -22,10 +22,94 @@ import (
 const sessionCookieName = "mc_session"
 const sessionTTL = 7 * 24 * time.Hour
 
+const (
+	roleSuperAdmin = "super_admin"
+	roleUser       = "user"
+	permAccounts   = "accounts"
+)
+
+type pagePermission struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+}
+
+// pagePermissions lists every page that can be granted to a normal account.
+// Account management ("accounts") is reserved for super admins.
+var pagePermissions = []pagePermission{
+	{Key: "overview", Label: "概览"},
+	{Key: "rankings", Label: "排行榜"},
+	{Key: "usage", Label: "用量"},
+	{Key: "workspaces", Label: "工作区"},
+	{Key: "users", Label: "用户"},
+	{Key: "agents", Label: "Agent"},
+	{Key: "skills", Label: "Skill"},
+	{Key: "runtimes", Label: "运行时"},
+}
+
+func validPagePermission(key string) bool {
+	for _, p := range pagePermissions {
+		if p.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeStoredPermissions keeps only valid page permission keys (never
+// "accounts"), deduplicated. Super admins implicitly have every permission, so
+// their stored permission list is always empty.
+func normalizeStoredPermissions(role string, perms []string) ([]string, string) {
+	if role == roleSuperAdmin {
+		return []string{}, ""
+	}
+	out := make([]string, 0, len(perms))
+	seen := map[string]bool{}
+	for _, p := range perms {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if !validPagePermission(p) {
+			return nil, p
+		}
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	return out, ""
+}
+
+func effectivePermissions(role string, stored []string) []string {
+	if role == roleSuperAdmin {
+		out := make([]string, 0, len(pagePermissions)+1)
+		for _, p := range pagePermissions {
+			out = append(out, p.Key)
+		}
+		return append(out, permAccounts)
+	}
+	normalized, _ := normalizeStoredPermissions(role, stored)
+	return normalized
+}
+
 type adminUser struct {
-	ID       string `json:"id"`
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	ID          string   `json:"id"`
+	Username    string   `json:"username"`
+	Role        string   `json:"role"`
+	Permissions []string `json:"permissions"`
+}
+
+func (u adminUser) IsSuperAdmin() bool {
+	return u.Role == roleSuperAdmin
+}
+
+func (u adminUser) HasPermission(perm string) bool {
+	for _, p := range u.Permissions {
+		if p == perm {
+			return true
+		}
+	}
+	return false
 }
 
 type ctxKey int
@@ -59,6 +143,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS session_expires_idx ON session(expires_at);
+ALTER TABLE admin_user ADD COLUMN IF NOT EXISTS permissions text[] NOT NULL DEFAULT '{}';
+UPDATE admin_user SET role = 'super_admin' WHERE role NOT IN ('super_admin', 'user');
 `)
 	return err
 }
@@ -83,7 +169,7 @@ func bootstrapAdmin(ctx context.Context, db *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
-	_, err = db.Exec(ctx, `INSERT INTO admin_user (username, password_hash, role) VALUES ($1, $2, 'admin')`, username, string(hash))
+	_, err = db.Exec(ctx, `INSERT INTO admin_user (username, password_hash, role) VALUES ($1, $2, $3)`, username, string(hash), roleSuperAdmin)
 	if err == nil {
 		slog.Info("bootstrap admin created", "username", username)
 	}
@@ -109,10 +195,11 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 		sum := sha256.Sum256([]byte(cookie.Value))
 		sessionID := hex.EncodeToString(sum[:])
 		var u adminUser
+		var storedPerms []string
 		err = s.appDB.QueryRow(r.Context(), `
-SELECT u.id::text, u.username, u.role
+SELECT u.id::text, u.username, u.role, COALESCE(u.permissions, '{}'::text[])
 FROM session s JOIN admin_user u ON u.id = s.user_id
-WHERE s.id = $1 AND s.expires_at > now()`, sessionID).Scan(&u.ID, &u.Username, &u.Role)
+WHERE s.id = $1 AND s.expires_at > now()`, sessionID).Scan(&u.ID, &u.Username, &u.Role, &storedPerms)
 		if err != nil {
 			if err != pgx.ErrNoRows {
 				slog.Error("session lookup", "error", err)
@@ -120,9 +207,32 @@ WHERE s.id = $1 AND s.expires_at > now()`, sessionID).Scan(&u.ID, &u.Username, &
 			writeError(w, http.StatusUnauthorized, "登录已过期")
 			return
 		}
+		u.Permissions = effectivePermissions(u.Role, storedPerms)
 		ctx := context.WithValue(r.Context(), userCtxKey, u)
 		next(w, r.WithContext(ctx))
 	}
+}
+
+// withPerm requires an authenticated user that has been granted `perm`.
+func (s *Server) withPerm(perm string, next http.HandlerFunc) http.HandlerFunc {
+	return s.auth(func(w http.ResponseWriter, r *http.Request) {
+		if !currentUser(r).HasPermission(perm) {
+			writeError(w, http.StatusForbidden, "无权访问该页面")
+			return
+		}
+		next(w, r)
+	})
+}
+
+// superAdminOnly requires an authenticated super admin.
+func (s *Server) superAdminOnly(next http.HandlerFunc) http.HandlerFunc {
+	return s.auth(func(w http.ResponseWriter, r *http.Request) {
+		if !currentUser(r).IsSuperAdmin() {
+			writeError(w, http.StatusForbidden, "仅超级管理员可执行此操作")
+			return
+		}
+		next(w, r)
+	})
 }
 
 func currentUser(r *http.Request) adminUser {
@@ -163,13 +273,15 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	req.Username = strings.TrimSpace(req.Username)
 	var user adminUser
 	var hash string
+	var storedPerms []string
 	err := s.appDB.QueryRow(r.Context(), `
-SELECT id::text, username, role, password_hash FROM admin_user WHERE username = $1`, req.Username).Scan(&user.ID, &user.Username, &user.Role, &hash)
+SELECT id::text, username, role, COALESCE(permissions, '{}'::text[]), password_hash FROM admin_user WHERE username = $1`, req.Username).Scan(&user.ID, &user.Username, &user.Role, &storedPerms, &hash)
 	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)) != nil {
 		s.audit(r, adminUser{Username: req.Username}, "login_failed", map[string]any{"username": req.Username})
 		writeError(w, http.StatusUnauthorized, "用户名或密码错误")
 		return
 	}
+	user.Permissions = effectivePermissions(user.Role, storedPerms)
 
 	token, err := randomToken(32)
 	if err != nil {

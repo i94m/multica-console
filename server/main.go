@@ -88,23 +88,28 @@ func main() {
 	mux.HandleFunc("POST /api/auth/logout", s.auth(s.handleLogout))
 	mux.HandleFunc("GET /api/auth/me", s.auth(s.handleMe))
 	mux.HandleFunc("POST /api/auth/change-password", s.auth(s.handleChangePassword))
-	mux.HandleFunc("GET /api/overview", s.auth(s.handleOverview))
-	mux.HandleFunc("GET /api/usage", s.auth(s.handleUsage))
-	mux.HandleFunc("GET /api/usage/clients", s.auth(s.handleClientUsage))
-	mux.HandleFunc("GET /api/rankings", s.auth(s.handleRankings))
-	mux.HandleFunc("GET /api/workspaces", s.auth(s.handleWorkspaces))
-	mux.HandleFunc("GET /api/workspaces/{id}", s.auth(s.handleWorkspaceDetail))
-	mux.HandleFunc("GET /api/users", s.auth(s.handleUsers))
-	mux.HandleFunc("GET /api/users/{id}", s.auth(s.handleUserDetail))
-	mux.HandleFunc("GET /api/agents", s.auth(s.handleAgents))
-	mux.HandleFunc("GET /api/agents/{id}", s.auth(s.handleAgentDetail))
-	mux.HandleFunc("GET /api/skills", s.auth(s.handleSkills))
-	mux.HandleFunc("GET /api/skills/{id}", s.auth(s.handleSkillDetail))
-	mux.HandleFunc("GET /api/runtimes", s.auth(s.handleRuntimes))
-	mux.HandleFunc("GET /api/system", s.auth(s.handleSystem))
+	mux.HandleFunc("GET /api/overview", s.withPerm("overview", s.handleOverview))
+	mux.HandleFunc("GET /api/usage", s.withPerm("usage", s.handleUsage))
+	mux.HandleFunc("GET /api/usage/clients", s.withPerm("usage", s.handleClientUsage))
+	mux.HandleFunc("GET /api/rankings", s.withPerm("rankings", s.handleRankings))
+	mux.HandleFunc("GET /api/workspaces", s.withPerm("workspaces", s.handleWorkspaces))
+	mux.HandleFunc("GET /api/workspaces/{id}", s.withPerm("workspaces", s.handleWorkspaceDetail))
+	mux.HandleFunc("GET /api/users", s.withPerm("users", s.handleUsers))
+	mux.HandleFunc("GET /api/users/{id}", s.withPerm("users", s.handleUserDetail))
+	mux.HandleFunc("GET /api/agents", s.withPerm("agents", s.handleAgents))
+	mux.HandleFunc("GET /api/agents/{id}", s.withPerm("agents", s.handleAgentDetail))
+	mux.HandleFunc("GET /api/skills", s.withPerm("skills", s.handleSkills))
+	mux.HandleFunc("GET /api/skills/{id}", s.withPerm("skills", s.handleSkillDetail))
+	mux.HandleFunc("GET /api/runtimes", s.withPerm("runtimes", s.handleRuntimes))
+	mux.HandleFunc("GET /api/system", s.withPerm("runtimes", s.handleSystem))
+	mux.HandleFunc("GET /api/accounts", s.superAdminOnly(s.handleListAccounts))
+	mux.HandleFunc("POST /api/accounts", s.superAdminOnly(s.handleCreateAccount))
+	mux.HandleFunc("PUT /api/accounts/{id}", s.superAdminOnly(s.handleUpdateAccount))
+	mux.HandleFunc("POST /api/accounts/{id}/password", s.superAdminOnly(s.handleResetAccountPassword))
+	mux.HandleFunc("DELETE /api/accounts/{id}", s.superAdminOnly(s.handleDeleteAccount))
 	mux.Handle("GET /", s.staticHandler())
 
-	handler := securityHeaders(withLogging(mux))
+	handler := securityHeaders(withLogging(stripConsolePrefix(mux)))
 	port := envOr("PORT", "8092")
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(os.Getenv("HOST"), port),
@@ -182,6 +187,32 @@ func serveIndex(w http.ResponseWriter, sub fs.FS) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(data)
+}
+
+// stripConsolePrefix lets the console be opened directly at /console/ (matching
+// the frontend base path) without nginx stripping the prefix. This keeps local
+// access on http://127.0.0.1:8092/console/ consistent with production.
+func stripConsolePrefix(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/console" {
+			target := "/console/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusMovedPermanently)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/console/") {
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/console")
+			if r2.URL.RawPath != "" {
+				r2.URL.RawPath = strings.TrimPrefix(r.URL.RawPath, "/console")
+			}
+			next.ServeHTTP(w, r2)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func securityHeaders(next http.Handler) http.Handler {

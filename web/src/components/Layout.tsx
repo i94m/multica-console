@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { ChevronDown, KeyRound, LogOut, LayoutDashboard, Trophy, ChartNoAxesCombined, PanelsTopLeft, Users, Bot, Sparkles, Server } from "lucide-react";
-import { useAuth } from "@/auth";
+import { ChevronDown, KeyRound, LogOut, LayoutDashboard, Trophy, ChartNoAxesCombined, PanelsTopLeft, Users, Bot, Sparkles, Server, UserCog } from "lucide-react";
+import { hasPermission, isSuperAdmin, ROLE_LABELS, useAuth } from "@/auth";
 import { apiGet, apiPost } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -37,25 +37,29 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const navItems = [
-  { to: "/", label: "概览", icon: LayoutDashboard, end: true },
-  { to: "/rankings", label: "排行榜", icon: Trophy },
-  { to: "/usage", label: "用量", icon: ChartNoAxesCombined },
-  { to: "/workspaces", label: "工作区", icon: PanelsTopLeft },
-  { to: "/users", label: "用户", icon: Users },
-  { to: "/agents", label: "Agent", icon: Bot },
-  { to: "/skills", label: "Skill", icon: Sparkles },
-  { to: "/runtimes", label: "运行时", icon: Server },
+  { to: "/", label: "概览", icon: LayoutDashboard, end: true, perm: "overview" },
+  { to: "/rankings", label: "排行榜", icon: Trophy, perm: "rankings" },
+  { to: "/usage", label: "用量", icon: ChartNoAxesCombined, perm: "usage" },
+  { to: "/workspaces", label: "工作区", icon: PanelsTopLeft, perm: "workspaces" },
+  { to: "/users", label: "用户", icon: Users, perm: "users" },
+  { to: "/agents", label: "Agent", icon: Bot, perm: "agents" },
+  { to: "/skills", label: "Skill", icon: Sparkles, perm: "skills" },
+  { to: "/runtimes", label: "运行时", icon: Server, perm: "runtimes" },
+  { to: "/accounts", label: "账号管理", icon: UserCog, perm: "accounts", superAdminOnly: true },
 ];
 
 function NavLinks() {
+  const { user } = useAuth();
   return (
     <>
-      {navItems.map((item) => (
-        <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
-          <item.icon aria-hidden="true" />
-          {item.label}
-        </NavLink>
-      ))}
+      {navItems
+        .filter((item) => (item.superAdminOnly ? isSuperAdmin(user) && hasPermission(user, item.perm) : hasPermission(user, item.perm)))
+        .map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
+            <item.icon aria-hidden="true" />
+            {item.label}
+          </NavLink>
+        ))}
     </>
   );
 }
@@ -128,7 +132,7 @@ export default function Layout() {
                     <span className="avatar-sm h-9 w-9 text-xs">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-bold text-ink">{user?.username}</span>
-                      <span className="mt-0.5 block text-[10px] font-medium text-ink-muted">管理员账户</span>
+                      <span className="mt-0.5 block text-[10px] font-medium text-ink-muted">{ROLE_LABELS[user?.role ?? ""] ?? user?.role}</span>
                     </span>
                   </div>
                 </DropdownMenuLabel>
