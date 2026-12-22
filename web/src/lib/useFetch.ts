@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet } from "./api";
 
-export function useFetch<T>(path: string | null) {
+export function useFetch<T>(path: string | null, refreshIntervalMs?: number) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +28,29 @@ export function useFetch<T>(path: string | null) {
       cancelled = true;
     };
   }, [path, tick]);
+
+  // Optional silent background refresh: updates data in place without toggling
+  // the loading state (so no spinner/placeholder flicker).
+  useEffect(() => {
+    if (!path || !refreshIntervalMs || refreshIntervalMs <= 0) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      apiGet<T>(path)
+        .then((d) => {
+          if (!cancelled) {
+            setData(d);
+            setError(null);
+          }
+        })
+        .catch(() => {
+          // Keep the last successful data if a background refresh fails.
+        });
+    }, refreshIntervalMs);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [path, refreshIntervalMs]);
 
   return { data, loading, error, reload };
 }

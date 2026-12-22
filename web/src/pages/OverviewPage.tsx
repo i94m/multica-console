@@ -57,7 +57,10 @@ export default function OverviewPage() {
   const [workspaceId, setWorkspaceId] = useState("");
   const workspaces = useFetch<{ items: { id: string; name: string }[] }>("/api/workspaces");
   const workspaceName = workspaces.data?.items.find((w) => w.id === workspaceId)?.name;
-  const { data, loading, error, reload } = useFetch<any>(`/api/overview${buildQuery({ days, workspace_id: workspaceId })}`);
+  const { data, loading, error, reload } = useFetch<any>(
+    `/api/overview${buildQuery({ days, workspace_id: workspaceId })}`,
+    15000,
+  );
 
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
@@ -646,7 +649,7 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      <PageFoot left="数据每 30–60 秒聚合" right="ATLAS / CONSOLE 1.0" />
+      <PageFoot left="每 15 秒自动刷新 · 数据每 30–60 秒聚合" right="ATLAS / CONSOLE 1.0" />
     </div>
   );
 }
