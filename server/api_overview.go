@@ -239,38 +239,46 @@ SELECT count(*)::int FROM console_ro.agents
 WHERE archived_at IS NULL AND status = 'working'`).Scan(&workingAgentsTotal); err != nil {
 		workingAgentsTotal = 0
 	}
-	if rows, err := query(ctx, `
+	chatTitleExpr := "''::text"
+	chatTitleJoin := ""
+	if _, err := s.roDB.Exec(ctx, `SELECT title FROM console_ro.chat_sessions LIMIT 0`); err == nil {
+		chatTitleExpr = "COALESCE(cs.title, '')"
+		chatTitleJoin = "\nLEFT JOIN console_ro.chat_sessions cs ON cs.id = t.chat_session_id"
+	}
+	workingSQL := `
 SELECT a.id::text, a.name, COALESCE(a.avatar_url, ''), a.workspace_id::text, a.workspace_name,
  COALESCE(a.owner_name, ''), COALESCE(a.runtime_id::text, ''), COALESCE(a.runtime_name, ''),
  COALESCE(a.runtime_status, ''), COALESCE(a.model, ''), a.updated_at,
  t.id::text, COALESCE(t.status, ''), t.trigger_summary,
  i.id::text, i.number, i.title,
+ ` + chatTitleExpr + `,
  t.started_at,
  COALESCE(EXTRACT(EPOCH FROM (now() - COALESCE(t.started_at, t.created_at)))::bigint, 0)
 FROM console_ro.agents a
 LEFT JOIN LATERAL (
- SELECT tk.id, tk.status, tk.trigger_summary, tk.issue_id, tk.started_at, tk.created_at
+ SELECT tk.id, tk.status, tk.trigger_summary, tk.issue_id, tk.chat_session_id, tk.started_at, tk.created_at
  FROM console_ro.tasks tk
  WHERE tk.agent_id = a.id AND tk.status = 'running'
  ORDER BY tk.started_at DESC NULLS LAST, tk.created_at DESC
  LIMIT 1
 ) t ON true
-LEFT JOIN console_ro.issues i ON i.id = t.issue_id
+LEFT JOIN console_ro.issues i ON i.id = t.issue_id` + chatTitleJoin + `
 WHERE a.archived_at IS NULL AND a.status = 'working'
 ORDER BY t.started_at ASC NULLS LAST, a.name ASC
-LIMIT 50`); err == nil {
+LIMIT 50`
+	if rows, err := query(ctx, workingSQL); err == nil {
 		for rows.Next() {
 			var id, name, avatar, wsID, wsName, ownerName, runtimeID, runtimeName, runtimeStatus, model string
 			var updatedAt time.Time
 			var taskID, triggerSummary, issueID, issueTitle *string
-			var taskStatus string
+			var chatTitle, taskStatus string
 			var issueNumber *int
 			var startedAt *time.Time
 			var runningSeconds int64
 			if err := rows.Scan(&id, &name, &avatar, &wsID, &wsName, &ownerName,
 				&runtimeID, &runtimeName, &runtimeStatus, &model, &updatedAt,
 				&taskID, &taskStatus, &triggerSummary, &issueID, &issueNumber, &issueTitle,
-				&startedAt, &runningSeconds); err != nil {
+				&chatTitle, &startedAt, &runningSeconds); err != nil {
 				continue
 			}
 			workingAgents = append(workingAgents, map[string]any{
@@ -280,6 +288,7 @@ LIMIT 50`); err == nil {
 				"model": model, "updated_at": updatedAt,
 				"task_id": taskID, "task_status": taskStatus, "trigger_summary": triggerSummary,
 				"issue_id": issueID, "issue_number": issueNumber, "issue_title": issueTitle,
+				"chat_title": chatTitle,
 				"started_at": startedAt, "running_seconds": runningSeconds,
 			})
 		}

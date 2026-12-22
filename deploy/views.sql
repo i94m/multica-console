@@ -345,7 +345,8 @@ SELECT
     cs.project_id,
     cs.created_at,
     cs.updated_at,
-    (SELECT count(*) FROM chat_message cm WHERE cm.chat_session_id = cs.id)::int AS message_count
+    (SELECT count(*) FROM chat_message cm WHERE cm.chat_session_id = cs.id)::int AS message_count,
+    cs.title
 FROM chat_session cs
 JOIN workspace w ON w.id = cs.workspace_id
 LEFT JOIN agent a ON a.id = cs.agent_id

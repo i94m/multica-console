@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bot, Clock3 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
@@ -7,14 +8,14 @@ import { useI18n } from "@/i18n";
 
 type Translate = (text: string, vars?: Record<string, string | number>) => string;
 
-function formatElapsed(seconds: number | null | undefined, t: Translate) {
+function formatElapsed(seconds: number | null | undefined) {
   if (seconds === null || seconds === undefined || seconds < 0) return "-";
-  if (seconds < 60) return t("{seconds} 秒", { seconds: Math.round(seconds) });
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return t("{minutes} 分 {seconds} 秒", { minutes, seconds: Math.floor(seconds % 60) });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return t("{hours} 小时 {minutes} 分", { hours, minutes: minutes % 60 });
-  return t("{days} 天 {hours} 小时", { days: Math.floor(hours / 24), hours: hours % 24 });
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(secs)}` : `${pad(minutes)}:${pad(secs)}`;
 }
 
 function runtimeStatusLabel(status: string | null | undefined, t: Translate) {
@@ -38,6 +39,7 @@ export interface WorkingAgent {
   issue_id?: string | null;
   issue_number?: number | null;
   issue_title?: string | null;
+  chat_title?: string | null;
   started_at?: string | null;
   running_seconds?: number | null;
   updated_at?: string | null;
@@ -53,25 +55,68 @@ export function WorkingAgentsPanel({
   canViewAgent: boolean;
 }) {
   const { t } = useI18n();
+  const title = t("正在工作的 Agent");
+  const [now, setNow] = useState(() => Date.now());
+  const [anchor, setAnchor] = useState(() => ({ agents, at: Date.now() }));
   const hasWorking = total > 0 && agents.length > 0;
+  const onlineCount = agents.filter((a) => a.runtime_status === "online").length;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Reset the live timer baseline whenever a fresh snapshot arrives from the API.
+  useEffect(() => {
+    setAnchor({ agents, at: Date.now() });
+    setNow(Date.now());
+  }, [agents]);
+
+  const elapsedFor = (a: WorkingAgent) => {
+    if (!a.task_id) return null;
+    const base = a.running_seconds ?? 0;
+    if (anchor.agents === agents) {
+      return base + Math.max(0, Math.floor((now - anchor.at) / 1000));
+    }
+    return base;
+  };
+
   return (
     <section className="panel panel-pad working-panel">
       <div className="working-head">
         <div>
           <div className="working-title-row">
-            <span className={`working-pulse ${hasWorking ? "live" : ""}`} aria-hidden="true" />
-            <h2 className="panel-title">{t("正在工作的 Agent")}</h2>
+            <h2 className="panel-title working-title" aria-label={title}>
+              {Array.from(title).map((ch, i) => (
+                <span
+                  key={`${ch}-${i}`}
+                  className="working-title-char"
+                  style={{ "--char-index": i } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  {ch === " " ? "\u00A0" : ch}
+                </span>
+              ))}
+            </h2>
             <span className={`working-count ${hasWorking ? "live" : ""}`}>{formatNumber(total)} WORKING</span>
           </div>
           <div className="panel-sub">{t("实时展示正在执行任务的 Agent、当前任务与运行节点")}</div>
         </div>
-        {canViewAgent && (
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/agents">
-              {t("查看全部")} <ArrowRight className="h-3 w-3" />
-            </Link>
-          </Button>
-        )}
+        <div className="working-head-actions">
+          {hasWorking && (
+            <span className="working-meta-chip">
+              <i aria-hidden="true" />
+              {t("在线 Runtime")} <b>{onlineCount}/{agents.length}</b>
+            </span>
+          )}
+          {canViewAgent && (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/agents">
+                {t("查看全部")} <ArrowRight className="h-3 w-3" />
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {hasWorking ? (
@@ -84,9 +129,15 @@ export function WorkingAgentsPanel({
             <span />
           </div>
           {agents.map((a) => {
-            const taskText = a.issue_id && a.issue_title
-              ? a.issue_title
-              : a.trigger_summary || (a.task_id ? t("任务 {id}", { id: a.task_id.slice(0, 8) }) : "");
+            const task = a.issue_id && a.issue_title
+              ? { kind: "issue", label: a.issue_number ? `Issue #${a.issue_number}` : "Issue", title: a.issue_title }
+              : a.trigger_summary
+                ? { kind: "task", label: t("任务"), title: a.trigger_summary }
+                : a.chat_title
+                  ? { kind: "chat", label: t("对话"), title: a.chat_title }
+                  : a.task_id
+                    ? { kind: "task", label: t("任务"), title: t("任务 {id}", { id: a.task_id.slice(0, 8) }) }
+                    : null;
             const content = (
               <>
                 <div className="working-agent">
@@ -95,7 +146,7 @@ export function WorkingAgentsPanel({
                     <div className="working-agent-name" title={a.name}>{a.name}</div>
                     <div className="working-agent-meta">
                       <span className="pill-tag">{a.workspace_name}</span>
-                      {a.owner_name && <span className="truncate" title={`Owner ${a.owner_name}`}>Owner {a.owner_name}</span>}
+                      {a.owner_name && <span className="truncate" title={`Owner ${a.owner_name}`}>{t("Owner")} · {a.owner_name}</span>}
                     </div>
                   </div>
                 </div>
@@ -113,21 +164,15 @@ export function WorkingAgentsPanel({
                   )}
                 </div>
                 <div className="working-task">
-                  {a.task_id ? (
+                  {task ? (
                     <>
-                      <div className="working-task-main" title={taskText}>
-                        {a.issue_id && a.issue_title ? (
-                          <>
-                            {a.issue_number ? <span className="working-issue-no">#{a.issue_number}</span> : null}
-                            {a.issue_title}
-                          </>
-                        ) : (
-                          taskText
-                        )}
+                      <div className="working-task-head">
+                        <span className={`working-task-chip ${task.kind}`}>{task.label}</span>
+                        <span className="working-task-main" title={task.title}>{task.title}</span>
                       </div>
                       <div className="working-task-sub">
                         <span className="working-task-dot" />
-                        {t("任务运行中")}{a.started_at ? ` · ${t("开始于 {time}", { time: relativeTime(a.started_at) })}` : ""}
+                        {t("运行中")}{a.started_at ? ` · ${t("开始于 {time}", { time: relativeTime(a.started_at) })}` : ""}
                       </div>
                     </>
                   ) : (
@@ -137,9 +182,9 @@ export function WorkingAgentsPanel({
                 <div className="working-elapsed">
                   <div className="working-elapsed-val">
                     <Clock3 aria-hidden="true" />
-                    {a.task_id ? formatElapsed(a.running_seconds, t) : "-"}
+                    {a.task_id ? formatElapsed(elapsedFor(a)) : "-"}
                   </div>
-                  <div className="working-elapsed-sub">{a.task_id ? t("持续运行中") : t("等待新任务")}</div>
+                  <div className="working-elapsed-sub">{a.task_id ? t("实时计时") : t("等待新任务")}</div>
                 </div>
                 <div className="working-arrow">
                   {canViewAgent && (

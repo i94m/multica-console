@@ -112,6 +112,8 @@ const translations: Record<string, string> = {
   "近 {days} 天没有失败任务": "No failed tasks in last {days} days",
   "进行中": "Active",
   "附件": "Attachments",
+  "对话": "Chat",
+  "实时计时": "Live timer",
 };
 
 export default translations;
