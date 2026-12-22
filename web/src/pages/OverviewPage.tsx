@@ -39,6 +39,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_A
 import { Button } from "@/components/ui/button";
 import { ChartTooltip, categoryColor, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegBar, TickMeter } from "@/components/atlas";
+import { WorkingAgentsPanel } from "@/components/WorkingAgentsPanel";
+import { hasPermission, useAuth } from "@/auth";
 import { ICO_CLASS, TONE_CLASS, TONE_VAR, toneFor } from "@/lib/tone";
 
 const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
@@ -49,6 +51,8 @@ const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
 };
 
 export default function OverviewPage() {
+  const { user } = useAuth();
+  const canViewAgent = hasPermission(user, "agents");
   const [days, setDays] = useState(7);
   const [workspaceId, setWorkspaceId] = useState("");
   const workspaces = useFetch<{ items: { id: string; name: string }[] }>("/api/workspaces");
@@ -328,6 +332,12 @@ export default function OverviewPage() {
           }
         />
       </Ribbon>
+
+      <WorkingAgentsPanel
+        agents={data.working_agents ?? []}
+        total={data.working_agents_total ?? 0}
+        canViewAgent={canViewAgent}
+      />
 
       {/* Issue completion + collaboration */}
       <section className="row">

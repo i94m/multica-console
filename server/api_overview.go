@@ -231,6 +231,61 @@ LIMIT 8`, days); err == nil {
 		rows.Close()
 	}
 
+	// Agents currently working (live state; scoped by workspace filter, not by time range).
+	workingAgents := make([]map[string]any, 0)
+	workingAgentsTotal := 0
+	if err := queryRow(ctx, `
+SELECT count(*)::int FROM console_ro.agents
+WHERE archived_at IS NULL AND status = 'working'`).Scan(&workingAgentsTotal); err != nil {
+		workingAgentsTotal = 0
+	}
+	if rows, err := query(ctx, `
+SELECT a.id::text, a.name, COALESCE(a.avatar_url, ''), a.workspace_id::text, a.workspace_name,
+ COALESCE(a.owner_name, ''), COALESCE(a.runtime_id::text, ''), COALESCE(a.runtime_name, ''),
+ COALESCE(a.runtime_status, ''), COALESCE(a.model, ''), a.updated_at,
+ t.id::text, COALESCE(t.status, ''), t.trigger_summary,
+ i.id::text, i.number, i.title,
+ t.started_at,
+ COALESCE(EXTRACT(EPOCH FROM (now() - COALESCE(t.started_at, t.created_at)))::bigint, 0)
+FROM console_ro.agents a
+LEFT JOIN LATERAL (
+ SELECT tk.id, tk.status, tk.trigger_summary, tk.issue_id, tk.started_at, tk.created_at
+ FROM console_ro.tasks tk
+ WHERE tk.agent_id = a.id AND tk.status = 'running'
+ ORDER BY tk.started_at DESC NULLS LAST, tk.created_at DESC
+ LIMIT 1
+) t ON true
+LEFT JOIN console_ro.issues i ON i.id = t.issue_id
+WHERE a.archived_at IS NULL AND a.status = 'working'
+ORDER BY t.started_at ASC NULLS LAST, a.name ASC
+LIMIT 50`); err == nil {
+		for rows.Next() {
+			var id, name, avatar, wsID, wsName, ownerName, runtimeID, runtimeName, runtimeStatus, model string
+			var updatedAt time.Time
+			var taskID, triggerSummary, issueID, issueTitle *string
+			var taskStatus string
+			var issueNumber *int
+			var startedAt *time.Time
+			var runningSeconds int64
+			if err := rows.Scan(&id, &name, &avatar, &wsID, &wsName, &ownerName,
+				&runtimeID, &runtimeName, &runtimeStatus, &model, &updatedAt,
+				&taskID, &taskStatus, &triggerSummary, &issueID, &issueNumber, &issueTitle,
+				&startedAt, &runningSeconds); err != nil {
+				continue
+			}
+			workingAgents = append(workingAgents, map[string]any{
+				"id": id, "name": name, "avatar_url": avatar,
+				"workspace_id": wsID, "workspace_name": wsName, "owner_name": ownerName,
+				"runtime_id": runtimeID, "runtime_name": runtimeName, "runtime_status": runtimeStatus,
+				"model": model, "updated_at": updatedAt,
+				"task_id": taskID, "task_status": taskStatus, "trigger_summary": triggerSummary,
+				"issue_id": issueID, "issue_number": issueNumber, "issue_title": issueTitle,
+				"started_at": startedAt, "running_seconds": runningSeconds,
+			})
+		}
+		rows.Close()
+	}
+
 	failures := make([]map[string]any, 0)
 	if rows, err := query(ctx, `
 SELECT COALESCE(NULLIF(failure_reason, ''), '未知原因') AS reason, count(*)::int
@@ -310,20 +365,22 @@ FROM console_ro.comments WHERE deleted_at IS NULL`).Scan(&memberComments, &agent
 			"chat_sessions": counts.ChatSessions, "attachments": counts.Attachments,
 			"attachment_bytes": counts.AttachmentBytes,
 		},
-		"generated_at":    time.Now().UTC(),
-		"days":            days,
-		"counts":          counts,
-		"tasks":           tasksStats(days),
-		"tasks_7d":        tasksStats(7),
-		"active_users":    map[string]any{"7d": active7, "30d": active30},
-		"usage_totals":    usageTotals,
-		"trend":           trend,
-		"workspace_share": byWorkspace,
-		"model_share":     models,
-		"top_agents":      topAgents,
-		"failures":        failures,
-		"runtime_status":  runtimeStatus,
-		"rollup":          rollup,
+		"generated_at":         time.Now().UTC(),
+		"days":                 days,
+		"counts":               counts,
+		"tasks":                tasksStats(days),
+		"tasks_7d":             tasksStats(7),
+		"active_users":         map[string]any{"7d": active7, "30d": active30},
+		"usage_totals":         usageTotals,
+		"trend":                trend,
+		"workspace_share":      byWorkspace,
+		"model_share":          models,
+		"top_agents":           topAgents,
+		"working_agents":       workingAgents,
+		"working_agents_total": workingAgentsTotal,
+		"failures":             failures,
+		"runtime_status":       runtimeStatus,
+		"rollup":               rollup,
 		"system": map[string]any{
 			"version":       s.version,
 			"db_size_bytes": dbSize,
