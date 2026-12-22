@@ -492,7 +492,7 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
   if (!rows?.length) {
     return <div className="rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("暂无用量数据")}</div>;
   }
-  const labelHeader = kind === "model" ? t("模型") : kind === "workspace" ? t("工作区") : kind === "provider" ? "Provider" : "Agent";
+  const labelHeader = kind === "model" ? t("模型") : kind === "workspace" ? t("工作区") : kind === "provider" ? "Provider" : t("Agent");
   const sumTokens = rows.reduce((acc, r) => acc + (r.total_tokens ?? 0), 0) || 1;
   const maxTokens = Math.max(1, ...rows.map((r) => r.total_tokens ?? 0));
   const sumCost = rows.reduce((acc, r) => acc + (r.cost_usd ?? 0), 0);

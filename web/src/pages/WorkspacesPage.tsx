@@ -58,7 +58,7 @@ export default function WorkspacesPage() {
             </>
           }
         />
-        <RibbonCell label="SKILL" tone="violet" value={formatNumber(totalSkills)} sub={t("工作区共享技能库")} />
+        <RibbonCell label={t("Skill")} tone="violet" value={formatNumber(totalSkills)} sub={t("工作区共享技能库")} />
         <RibbonCell
           label={t("ISSUE 完成度")}
           tone="amber"
@@ -118,8 +118,8 @@ export default function WorkspacesPage() {
               </div>
               <div className="dir-mini-stats">
                 <span><i>{t("成员")}</i><b>{formatNumber(w.member_count)}</b></span>
-                <span><i>Agent</i><b>{formatNumber(w.agent_count)}</b></span>
-                <span><i>Skill</i><b>{formatNumber(w.skill_count)}</b></span>
+                <span><i>{t("Agent")}</i><b>{formatNumber(w.agent_count)}</b></span>
+                <span><i>{t("Skill")}</i><b>{formatNumber(w.skill_count)}</b></span>
                 <span><i>{t("项目")}</i><b>{formatNumber(w.project_count)}</b></span>
               </div>
               <div className="dir-metric">

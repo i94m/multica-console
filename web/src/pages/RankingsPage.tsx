@@ -93,7 +93,7 @@ function buildCategories(data: any, t: TFunc): CategoryDef[] {
     },
     {
       key: "agents",
-      label: "Agent",
+      label: t("Agent"),
       items: data.agents ?? [],
       metrics: [
         { key: "tokens", label: t("Token 用量"), format: (v) => formatTokens(v) },
@@ -111,7 +111,7 @@ function buildCategories(data: any, t: TFunc): CategoryDef[] {
     },
     {
       key: "skills",
-      label: "Skill",
+      label: t("Skill"),
       items: data.skills ?? [],
       metrics: [
         { key: "agent_count", label: t("绑定 Agent"), format: (v) => t("{count} 个", { count: formatNumber(v) }) },
@@ -418,7 +418,7 @@ export default function RankingsPage() {
           label={t("参与主体")}
           tone="violet"
           value={formatNumber(summary.active_agents)}
-          unit="Agents"
+          unit={t("Agents")}
           sub={
             <>
               <b>{formatNumber(summary.active_users)}</b> {t("活跃用户")} · <b>{formatNumber(summary.active_workspaces)}</b> {t("活跃工作区")}

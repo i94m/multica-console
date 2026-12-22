@@ -29,7 +29,7 @@ export default function AgentDetailPage() {
 
   return (
     <div>
-      <Breadcrumb items={[{ label: "Agent", to: "/agents" }, { label: a.name }]} />
+      <Breadcrumb items={[{ label: t("Agent"), to: "/agents" }, { label: a.name }]} />
 
       <section className="masthead animate-fade-up">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, minWidth: 0 }}>

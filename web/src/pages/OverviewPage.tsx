@@ -428,7 +428,7 @@ export default function OverviewPage() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 9 }}>
               <span className="kicker">{t("评论贡献构成")}</span>
               <span style={{ fontSize: 10.5, color: "var(--ink-muted)" }}>
-                {t("成员")} <b className="mono" style={{ color: "var(--ink-soft)", fontWeight: 600 }}>{formatNumber(memberComments)}</b> · Agent{" "}
+                {t("成员")} <b className="mono" style={{ color: "var(--ink-soft)", fontWeight: 600 }}>{formatNumber(memberComments)}</b> · {t("Agent")}{" "}
                 <b className="mono" style={{ color: "var(--ink-soft)", fontWeight: 600 }}>{formatNumber(agentComments)}</b>
               </span>
             </div>

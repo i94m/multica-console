@@ -22,7 +22,7 @@ export default function SkillDetailPage() {
 
   return (
     <div>
-      <Breadcrumb items={[{ label: "Skill", to: "/skills" }, { label: s.name }]} />
+      <Breadcrumb items={[{ label: t("Skill"), to: "/skills" }, { label: s.name }]} />
 
       <section className="masthead animate-fade-up">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, minWidth: 0 }}>

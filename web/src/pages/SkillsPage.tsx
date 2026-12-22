@@ -30,7 +30,7 @@ export default function SkillsPage() {
         index="07"
         eyebrow="SKILLS"
         suffix={t("{count} 个 Skill", { count: formatNumber(items.length) })}
-        title="Skill"
+        title={t("Skill")}
         description={t("工作区技能库：主内容、附加文件、版本与绑定的 Agent。")}
         actions={
           <RefreshButton loading={loading} error={error} onRefresh={reload} />

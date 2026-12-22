@@ -35,8 +35,8 @@ export default function WorkspaceDetailPage() {
   const tabs = [
     { key: "overview", label: t("概览") },
     { key: "members", label: t("成员"), count: members?.length },
-    { key: "agents", label: "Agent", count: agents?.length },
-    { key: "skills", label: "Skill", count: skills?.length },
+    { key: "agents", label: t("Agent"), count: agents?.length },
+    { key: "skills", label: t("Skill"), count: skills?.length },
     { key: "projects", label: t("项目"), count: projects?.length },
     { key: "runtimes", label: "Runtime", count: runtimes?.length },
     { key: "issues", label: "Issue", count: issues?.length },
@@ -319,13 +319,13 @@ export default function WorkspaceDetailPage() {
                   <div className="panel-title">{t("按 Agent 用量")}</div>
                   <div className="panel-sub">{t("近 30 天")}</div>
                 </div>
-                <span className="tag mono">{usage_by_agent?.length ?? 0} AGENTS</span>
+                <span className="tag mono">{usage_by_agent?.length ?? 0} {t("Agents")}</span>
               </div>
               <div style={{ padding: "0 12px 12px" }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Agent</TableHead>
+                      <TableHead>{t("Agent")}</TableHead>
                       <TableHead className="text-right">Token</TableHead>
                       <TableHead className="text-right">{t("成本")}</TableHead>
                     </TableRow>
@@ -391,7 +391,7 @@ export default function WorkspaceDetailPage() {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 6 }}>
                 {a.model ? <span className="tag mono">{a.model}</span> : null}
-                <span className="tag cobalt">{a.skill_count} Skills</span>
+                <span className="tag cobalt">{a.skill_count} {t("Skills")}</span>
                 {a.assigned_issue_count > 0 && <span className="tag">{a.done_issue_count}/{a.assigned_issue_count} Issues</span>}
               </div>
             </Link>
@@ -413,7 +413,7 @@ export default function WorkspaceDetailPage() {
               <div style={{ marginTop: 12, fontSize: 14, fontWeight: 800, letterSpacing: "-.02em" }}>{s.name}</div>
               <p style={{ marginTop: 5, flex: 1, fontSize: 11, lineHeight: 1.55, color: "var(--ink-muted)" }}>{s.description || t("暂无描述")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 12, paddingTop: 11, borderTop: "1px solid var(--line-soft)", fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--ink-muted)" }}>
-                <span>{s.agent_count} Agent</span>
+                <span>{s.agent_count} {t("Agent")}</span>
                 <span>{t("{count} 版本", { count: s.version_count ?? 1 })}</span>
                 <span>{t("{count} 文件", { count: s.file_count })}</span>
                 <span>{formatBytes(s.total_bytes ?? 0)}</span>

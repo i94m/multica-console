@@ -68,7 +68,7 @@ export default function AgentsPage() {
         index="06"
         eyebrow="AGENTS"
         suffix={t("{count} 个 Agent", { count: formatNumber(items.length) })}
-        title="Agent"
+        title={t("Agent")}
         description={t("用户 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。")}
         actions={
           <RefreshButton loading={loading} error={error} onRefresh={reload} />
@@ -131,7 +131,7 @@ export default function AgentsPage() {
       ) : (
         <section className="panel agents-panel" style={{ marginTop: 20 }}>
           <div className="dir-head">
-            <span>Agent</span>
+            <span>{t("Agent")}</span>
             <span>{t("Runtime · 模型")}</span>
             <span>{t("30 天任务")}</span>
             <span>{t("30 天 TOKEN")}</span>
