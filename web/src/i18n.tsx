@@ -19,10 +19,14 @@ export function translate(text: string, vars?: Record<string, string | number>):
     out = EN[text] ?? text;
   } else {
     // In Chinese mode, localize product nouns that are written as "Agent" /
-    // "Skill" in the Chinese source strings.
+    // "Skill" / "Runtime" in the Chinese source strings.
     out = text
       .replace(/\s*Agents?\s*/g, "智能体")
-      .replace(/\s*Skills?\s*/g, "技能");
+      .replace(/\s*Skills?\s*/g, "技能")
+      .replace(/([\u4e00-\u9fff])\s*Runtimes?\b/gi, "$1运行时")
+      .replace(/\bRuntimes?\s*([\u4e00-\u9fff])/gi, "运行时$1")
+      .replace(/\bRuntimes?\b/gi, "运行时")
+      .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, "$1$2");
   }
   if (currentLang === "en" && out === text) {
     for (const key of Object.keys(EN)) {
