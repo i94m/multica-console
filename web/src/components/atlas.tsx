@@ -1,6 +1,7 @@
 import * as React from "react";
 import { toneClass, type Tone } from "@/lib/tone";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useI18n } from "@/i18n";
 
 export function Ribbon({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
@@ -80,15 +81,16 @@ export function SegBar({
 }
 
 export function NoteStrip({
-  lead = "口径",
+  lead,
   items,
 }: {
   lead?: string;
   items: React.ReactNode[];
 }) {
+  const { t } = useI18n();
   return (
     <div className="note-strip">
-      <span className="lead">{lead}</span>
+      <span className="lead">{t(lead ?? "口径")}</span>
       {items.map((it, i) => (
         <span key={i}>{it}</span>
       ))}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet } from "./api";
+import { translate } from "@/i18n";
 
 export function useFetch<T>(path: string | null, refreshIntervalMs?: number) {
   const [data, setData] = useState<T | null>(null);
@@ -19,7 +20,7 @@ export function useFetch<T>(path: string | null, refreshIntervalMs?: number) {
         if (!cancelled) setData(d);
       })
       .catch((err: any) => {
-        if (!cancelled) setError(err?.message ?? "加载失败");
+        if (!cancelled) setError(err?.message ?? translate("加载失败"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ClientTypeBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { useI18n } from "@/i18n";
 
 export default function UsersPage() {
+  const { t } = useI18n();
   const { data, loading, error, reload } = useFetch<any>("/api/users");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("activity");
@@ -45,23 +47,23 @@ export default function UsersPage() {
       <PageHeader
         index="05"
         eyebrow="USERS"
-        suffix={`${all.length} 位用户`}
-        title="用户"
-        description="实例内的全部用户、工作区成员关系与活跃情况。"
+        suffix={t("{count} 位用户", { count: formatNumber(all.length) })}
+        title={t("用户")}
+        description={t("实例内的全部用户、工作区成员关系与活跃情况。")}
         actions={
           <>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-              <Input className="w-[210px] pl-8" aria-label="搜索用户" placeholder="搜索姓名或邮箱" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input className="w-[210px] pl-8" aria-label={t("搜索用户")} placeholder={t("搜索姓名或邮箱")} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <Select value={sort} onValueChange={setSort}>
-              <SelectTrigger className="w-[180px]" aria-label="用户排序">
+              <SelectTrigger className="w-[180px]" aria-label={t("用户排序")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="activity">活跃度从高到低</SelectItem>
-                <SelectItem value="tokens">Token 用量从高到低</SelectItem>
-                <SelectItem value="client">客户端：桌面端优先</SelectItem>
+                <SelectItem value="activity">{t("活跃度从高到低")}</SelectItem>
+                <SelectItem value="tokens">{t("Token 用量从高到低")}</SelectItem>
+                <SelectItem value="client">{t("客户端：桌面端优先")}</SelectItem>
               </SelectContent>
             </Select>
             <RefreshButton loading={loading} error={error} onRefresh={reload} />
@@ -70,20 +72,20 @@ export default function UsersPage() {
       />
 
       <Ribbon>
-        <RibbonCell label="用户" tone="cobalt" value={formatNumber(all.length)} sub={<>实例内全部注册账号 · <b>{active}</b> 人近 30 天活跃</>} />
-        <RibbonCell label="30 天发起任务" tone="teal" value={formatNumber(totalTasks)} sub={totalTasks > 0 ? <>成功率 <span className="ok">{formatPercent(completed / Math.max(1, totalTasks), 1)}</span></> : "暂无任务"} />
-        <RibbonCell label="30 天 TOKEN" tone="amber" value={formatTokens(sum("tokens_30d"))} sub={<>估算成本 <b>{formatUSD(sum("cost_usd_30d"))}</b></>} />
-        <RibbonCell label="工作区成员关系" tone="violet" value={formatNumber(all.reduce((acc: number, u: any) => acc + (u.workspaces?.length ?? 0), 0))} sub="成员与角色由 Multica 上游维护" />
+        <RibbonCell label={t("用户")} tone="cobalt" value={formatNumber(all.length)} sub={<>{t("实例内全部注册账号")} · <b>{active}</b> {t("人近 30 天活跃")}</>} />
+        <RibbonCell label={t("30 天发起任务")} tone="teal" value={formatNumber(totalTasks)} sub={totalTasks > 0 ? <>{t("成功率")} <span className="ok">{formatPercent(completed / Math.max(1, totalTasks), 1)}</span></> : t("暂无任务")} />
+        <RibbonCell label={t("30 天 TOKEN")} tone="amber" value={formatTokens(sum("tokens_30d"))} sub={<>{t("估算成本")} <b>{formatUSD(sum("cost_usd_30d"))}</b></>} />
+        <RibbonCell label={t("工作区成员关系")} tone="violet" value={formatNumber(all.reduce((acc: number, u: any) => acc + (u.workspaces?.length ?? 0), 0))} sub={t("成员与角色由 Multica 上游维护")} />
       </Ribbon>
 
       <section className="panel" style={{ marginTop: 20 }}>
         <div className="dir-head">
-          <span>用户</span>
-          <span>活跃</span>
-          <span>30 天任务</span>
-          <span>30 天 TOKEN</span>
-          <span>协作</span>
-          <span>客户端</span>
+          <span>{t("用户")}</span>
+          <span>{t("活跃")}</span>
+          <span>{t("30 天任务")}</span>
+          <span>{t("30 天 TOKEN")}</span>
+          <span>{t("协作")}</span>
+          <span>{t("客户端")}</span>
           <span />
         </div>
         {items.map((u: any) => (
@@ -103,35 +105,35 @@ export default function UsersPage() {
                       </span>
                     ))
                   ) : (
-                    <span className="text-[10px] text-ink-faint">未加入任何工作区</span>
+                    <span className="text-[10px] text-ink-faint">{t("未加入任何工作区")}</span>
                   )}
                 </div>
               </div>
             </div>
             <div className="dir-metric">
-              <div className="k">活跃</div>
-              <div className="v">{formatNumber(u.active_days_30d ?? 0)} <small>天</small></div>
+              <div className="k">{t("活跃")}</div>
+              <div className="v">{formatNumber(u.active_days_30d ?? 0)} <small>{t("天")}</small></div>
               <div className="s">
-                {u.last_active_at ? `${relativeTime(u.last_active_at)}活跃` : "暂无活跃"} · 注册于 {formatDate(u.created_at)}
+                {u.last_active_at ? t("{time}活跃", { time: relativeTime(u.last_active_at) }) : t("暂无活跃")} · {t("注册于 {date}", { date: formatDate(u.created_at) })}
               </div>
             </div>
             <div className="dir-metric">
-              <div className="k">30 天任务</div>
+              <div className="k">{t("30 天任务")}</div>
               <div className="v">{formatNumber(u.tasks_30d)}</div>
-              <div className="s">成功率 {formatPercent(u.success_rate_30d ?? 0, 1)}</div>
+              <div className="s">{t("成功率 {value}", { value: formatPercent(u.success_rate_30d ?? 0, 1) })}</div>
             </div>
             <div className="dir-metric">
-              <div className="k">Token 用量</div>
+              <div className="k">{t("Token 用量")}</div>
               <div className="v">{formatTokens(u.tokens_30d)}</div>
-              <div className="s">成本 {formatUSD(u.cost_usd_30d)}</div>
+              <div className="s">{t("成本 {value}", { value: formatUSD(u.cost_usd_30d) })}</div>
             </div>
             <div className="dir-metric">
-              <div className="k">协作</div>
-              <div className="v">评论 {formatNumber(u.comments_30d)}</div>
-              <div className="s">Issue {formatNumber(u.issues_created_30d)} · 文档 {formatNumber(u.docs_30d)}</div>
+              <div className="k">{t("协作")}</div>
+              <div className="v">{t("评论 {count}", { count: formatNumber(u.comments_30d) })}</div>
+              <div className="s">{t("Issue {issues} · 文档 {docs}", { issues: formatNumber(u.issues_created_30d), docs: formatNumber(u.docs_30d) })}</div>
             </div>
             <div className="dir-metric">
-              <div className="k">客户端</div>
+              <div className="k">{t("客户端")}</div>
               <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
                 {u.last_client_type && <ClientTypeBadge type={u.last_client_type} />}
                 <span className="font-mono text-[10px] text-ink-muted">{u.last_client_version ?? "-"}</span>
@@ -144,12 +146,12 @@ export default function UsersPage() {
           </Link>
         ))}
         {!items.length && (
-          <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的用户</div>
+          <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("没有匹配的用户")}</div>
         )}
       </section>
 
-      <NoteStrip lead="说明" items={["活跃度按近 30 天活跃天数排序，同天数按最近活跃时间排序。", "Token 排序使用近 30 天用量，按任务发起人归因。", "客户端按最近使用的桌面端、Web、其他或未知排序，同类按最近活跃时间排序。"]} />
-      <PageFoot left="ATLAS / DIRECTORY · 用户" />
+      <NoteStrip lead={t("说明")} items={[t("活跃度按近 30 天活跃天数排序，同天数按最近活跃时间排序。"), t("Token 排序使用近 30 天用量，按任务发起人归因。"), t("客户端按最近使用的桌面端、Web、其他或未知排序，同类按最近活跃时间排序。")]} />
+      <PageFoot left={t("ATLAS / DIRECTORY · 用户")} />
     </div>
   );
 }

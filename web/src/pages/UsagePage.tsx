@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { ChartTooltip, categoryColor, axisTick } from "@/components/charts";
 import { PageFoot, Ribbon, RibbonCell, SegTabs } from "@/components/atlas";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useI18n } from "@/i18n";
 
 function exportCSV(filename: string, rows: Record<string, any>[]) {
   if (!rows.length) return;
@@ -49,6 +50,7 @@ const breakdownTabs = [
 ];
 
 export default function UsagePage() {
+  const { t } = useI18n();
   const [mainTab, setMainTab] = useState("usage");
   const [days, setDays] = useState(7);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -93,9 +95,9 @@ export default function UsagePage() {
       <PageHeader
         index="03"
         eyebrow="USAGE"
-        suffix={`近 ${days} 天`}
-        title="用量分析"
-        description="按时间、工作区、Provider、模型与 Agent 多维筛选 Token、任务与估算成本。"
+        suffix={t("近 {days} 天", { days })}
+        title={t("用量分析")}
+        description={t("按时间、工作区、Provider、模型与 Agent 多维筛选 Token、任务与估算成本。")}
         actions={
           <>
             <Button
@@ -105,18 +107,18 @@ export default function UsagePage() {
               disabled={!data?.by_model?.length}
               onClick={() => exportCSV(`usage-by-model-${days}d.csv`, data.by_model)}
             >
-              <Download className="h-3.5 w-3.5" /> 导出 CSV
+              <Download className="h-3.5 w-3.5" /> {t("导出 CSV")}
             </Button>
             <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
               <SelectTrigger className="w-[104px]">
-                <SelectValue placeholder="时间范围" />
+                <SelectValue placeholder={t("时间范围")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7">近 7 天</SelectItem>
-                <SelectItem value="14">近 14 天</SelectItem>
-                <SelectItem value="30">近 30 天</SelectItem>
-                <SelectItem value="90">近 90 天</SelectItem>
-                <SelectItem value="180">近 180 天</SelectItem>
+                <SelectItem value="7">{t("近 {days} 天", { days: 7 })}</SelectItem>
+                <SelectItem value="14">{t("近 {days} 天", { days: 14 })}</SelectItem>
+                <SelectItem value="30">{t("近 {days} 天", { days: 30 })}</SelectItem>
+                <SelectItem value="90">{t("近 {days} 天", { days: 90 })}</SelectItem>
+                <SelectItem value="180">{t("近 {days} 天", { days: 180 })}</SelectItem>
               </SelectContent>
             </Select>
             <RefreshButton loading={loading || clients.loading} error={error || clients.error} onRefresh={() => { reload(); clients.reload(); }} />
@@ -128,14 +130,14 @@ export default function UsagePage() {
         <div className="filterbar">
           <span className="filter-label">
             <span className="tick" />
-            筛选
+            {t("筛选")}
           </span>
           <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
             <SelectTrigger className="h-8 w-[126px] rounded-[8px] text-[11.5px]">
-              <SelectValue placeholder="全部工作区" />
+              <SelectValue placeholder={t("全部工作区")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+              <SelectItem value={SELECT_ALL}>{t("全部工作区")}</SelectItem>
               {data?.options?.workspaces?.map((w: any) => (
                 <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
               ))}
@@ -149,10 +151,10 @@ export default function UsagePage() {
             }}
           >
             <SelectTrigger className="h-8 w-[118px] rounded-[8px] text-[11.5px]">
-              <SelectValue placeholder="全部 Provider" />
+              <SelectValue placeholder={t("全部 Provider")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_ALL}>全部 Provider</SelectItem>
+              <SelectItem value={SELECT_ALL}>{t("全部 Provider")}</SelectItem>
               {data?.options?.providers?.map((p: string) => (
                 <SelectItem key={p} value={p}>{p}</SelectItem>
               ))}
@@ -160,10 +162,10 @@ export default function UsagePage() {
           </Select>
           <Select value={model || SELECT_ALL} onValueChange={(v) => setModel(v === SELECT_ALL ? "" : v)}>
             <SelectTrigger className="h-8 w-[178px] rounded-[8px] text-[11.5px]">
-              <SelectValue placeholder="全部模型" />
+              <SelectValue placeholder={t("全部模型")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_ALL}>全部模型</SelectItem>
+              <SelectItem value={SELECT_ALL}>{t("全部模型")}</SelectItem>
               {filteredModels
                 .filter((m) => !provider || m.provider === provider)
                 .map((m) => (
@@ -173,10 +175,10 @@ export default function UsagePage() {
           </Select>
           <Select value={agentId || SELECT_ALL} onValueChange={(v) => setAgentId(v === SELECT_ALL ? "" : v)}>
             <SelectTrigger className="h-8 w-[142px] rounded-[8px] text-[11.5px]">
-              <SelectValue placeholder="全部 Agent" />
+              <SelectValue placeholder={t("全部 Agent")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SELECT_ALL}>全部 Agent</SelectItem>
+              <SelectItem value={SELECT_ALL}>{t("全部 Agent")}</SelectItem>
               {data?.options?.agents?.map((a: any) => (
                 <SelectItem key={a.id} value={a.id}>{a.workspace_name} / {a.name}</SelectItem>
               ))}
@@ -184,7 +186,7 @@ export default function UsagePage() {
           </Select>
           {hasFilter && (
             <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="chip-clear">
-              <X className="h-3 w-3" /> 重置筛选
+              <X className="h-3 w-3" /> {t("重置筛选")}
             </Button>
           )}
         </div>
@@ -193,49 +195,49 @@ export default function UsagePage() {
       {mainTab === "usage" && data && (
         <Ribbon>
           <RibbonCell
-            label="总 TOKEN"
+            label={t("总 TOKEN")}
             tone="cobalt"
             value={splitCompact(totals.total_tokens).num}
             unit={splitCompact(totals.total_tokens).unit}
             sub={
               <>
-                输入 <b>{formatTokens(totals.input_tokens)}</b> · 输出 <b>{formatTokens(totals.output_tokens)}</b>
+                {t("输入")} <b>{formatTokens(totals.input_tokens)}</b> · {t("输出")} <b>{formatTokens(totals.output_tokens)}</b>
               </>
             }
           />
           <RibbonCell
-            label="缓存 TOKEN"
+            label={t("缓存 TOKEN")}
             tone="teal"
             value={splitCompact(totals.cache_read_tokens + totals.cache_write_tokens).num}
             unit={splitCompact(totals.cache_read_tokens + totals.cache_write_tokens).unit}
             sub={
               <>
-                缓存读取占总量{" "}
+                {t("缓存读取占总量")}{" "}
                 <span className="ok">{formatPercent(totals.total_tokens ? totals.cache_read_tokens / totals.total_tokens : 0, 1)}</span>
               </>
             }
           />
           <RibbonCell
-            label="任务执行次数"
+            label={t("任务执行次数")}
             tone="amber"
             value={formatNumber(totals.tasks)}
             sub={
               <>
-                <b>{data.by_model?.length ?? 0}</b> 个模型 · <b>{data.by_agent?.length ?? 0}</b> 个 Agent 有用量
+                <b>{data.by_model?.length ?? 0}</b> {t("个模型")} · <b>{data.by_agent?.length ?? 0}</b> {t("个 Agent 有用量")}
               </>
             }
           />
           <RibbonCell
-            label="估算成本"
+            label={t("估算成本")}
             tone="violet"
             value={formatUSD(totals.cost_usd)}
             sub={
               totals.unpriced_tokens > 0 ? (
                 <>
-                  含未定价 Token <b>{formatTokens(totals.unpriced_tokens)}</b> · <span className="warn">按公开价目估算</span>
+                  {t("含未定价 Token")} <b>{formatTokens(totals.unpriced_tokens)}</b> · <span className="warn">{t("按公开价目估算")}</span>
                 </>
               ) : (
-                "按 Provider 上报 / 公开价目估算"
+                t("按 Provider 上报 / 公开价目估算")
               )
             }
           />
@@ -245,10 +247,10 @@ export default function UsagePage() {
       <Tabs value={mainTab} onValueChange={setMainTab} className="contents">
         <TabsList className="subtabs hide-scrollbar" style={{ marginTop: mainTab === "usage" ? 20 : 4 }}>
           <TabsTrigger value="usage" className={mainTab === "usage" ? "active" : ""}>
-            用量与任务
+            {t("用量与任务")}
           </TabsTrigger>
           <TabsTrigger value="clients" className={mainTab === "clients" ? "active" : ""}>
-            客户端活跃
+            {t("客户端活跃")}
           </TabsTrigger>
           <span className="spacer" />
           <span className="side-note">{mainTab === "usage" ? "DATA SOURCE · TASK_USAGE" : "DATA SOURCE · CLIENT_USAGE"}</span>
@@ -267,16 +269,16 @@ export default function UsagePage() {
                 <div className="panel panel-pad col-8">
                   <div className="panel-head" style={{ marginBottom: 8 }}>
                     <div>
-                      <div className="panel-title">Token 用量趋势</div>
-                      <div className="panel-sub">每日输入 / 输出 / 缓存读取 Token 合计</div>
+                      <div className="panel-title">{t("Token 用量趋势")}</div>
+                      <div className="panel-sub">{t("每日输入 / 输出 / 缓存读取 Token 合计")}</div>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                       <div className="legend">
-                        <span><i style={{ background: "var(--cobalt)" }} />总 Token</span>
-                        <span><i style={{ background: "var(--teal)" }} />缓存读取</span>
-                        <span><i style={{ background: "var(--amber)" }} />输出</span>
+                        <span><i style={{ background: "var(--cobalt)" }} />{t("总 Token")}</span>
+                        <span><i style={{ background: "var(--teal)" }} />{t("缓存读取")}</span>
+                        <span><i style={{ background: "var(--amber)" }} />{t("输出")}</span>
                       </div>
-                      <span className="tag">近 {days} 天</span>
+                      <span className="tag">{t("近 {days} 天", { days })}</span>
                     </div>
                   </div>
                   <div style={{ height: 236, marginTop: 10 }}>
@@ -292,9 +294,9 @@ export default function UsagePage() {
                         <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                         <YAxis tickFormatter={(v) => formatCompact(v)} tick={axisTick} axisLine={false} tickLine={false} width={44} />
                         <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }} />
-                        <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2.1} fill="url(#usageFill)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="cache_read_tokens" name="缓存读取" stroke="var(--teal)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="output_tokens" name="输出" stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Area type="monotone" dataKey="total_tokens" name={t("总 Token")} stroke="var(--cobalt)" strokeWidth={2.1} fill="url(#usageFill)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="cache_read_tokens" name={t("缓存读取")} stroke="var(--teal)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="output_tokens" name={t("输出")} stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
@@ -304,8 +306,8 @@ export default function UsagePage() {
                   <div className="panel panel-pad" style={{ flex: 1 }}>
                     <div className="panel-head" style={{ marginBottom: 12 }}>
                       <div>
-                        <div className="panel-title">每日任务次数</div>
-                        <div className="panel-sub">按模型汇总的任务执行次数</div>
+                        <div className="panel-title">{t("每日任务次数")}</div>
+                        <div className="panel-sub">{t("按模型汇总的任务执行次数")}</div>
                       </div>
                       <span className="tag mono">{formatNumber(totals.tasks)}</span>
                     </div>
@@ -315,7 +317,7 @@ export default function UsagePage() {
                           key={s.date || i}
                           className={(s.tasks ?? 0) > maxTasks * 0.66 ? "hi" : ""}
                           style={{ height: `${Math.max(3, ((s.tasks ?? 0) / maxTasks) * 100)}%` }}
-                          title={`${s.date} · ${formatNumber(s.tasks ?? 0)} 次`}
+                          title={t("{date} · {count} 次", { date: s.date, count: formatNumber(s.tasks ?? 0) })}
                         />
                       ))}
                     </div>
@@ -329,7 +331,7 @@ export default function UsagePage() {
                   <div className="callout">
                     <Info />
                     <span>
-                      <b>成本口径：</b>优先取 Provider 上报的 <span className="mono">cost_usd_ticks</span>，否则按 Multica 公开价目估算；订阅通道可能无上报成本，统一标为「未定价」。
+                      <b>{t("成本口径：")}</b>{t("优先取 Provider 上报的")} <span className="mono">cost_usd_ticks</span>{t("，否则按 Multica 公开价目估算；订阅通道可能无上报成本，统一标为「未定价」。")}
                     </span>
                   </div>
                 </div>
@@ -338,11 +340,15 @@ export default function UsagePage() {
               <section className="panel" style={{ marginTop: 16 }}>
                 <div className="panel-head" style={{ margin: 0, padding: "20px 24px 14px", alignItems: "center" }}>
                   <div>
-                    <div className="panel-title">用量明细</div>
-                    <div className="panel-sub">按维度拆分 Token、任务次数、占比与估算成本</div>
+                    <div className="panel-title">{t("用量明细")}</div>
+                    <div className="panel-sub">{t("按维度拆分 Token、任务次数、占比与估算成本")}</div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                    <SegTabs tabs={breakdownTabs} active={breakdown} onChange={setBreakdown} />
+                    <SegTabs
+                      tabs={breakdownTabs.map((tb) => ({ key: tb.key, label: t(tb.label) }))}
+                      active={breakdown}
+                      onChange={setBreakdown}
+                    />
                     <Button
                       type="button"
                       variant="secondary"
@@ -350,7 +356,7 @@ export default function UsagePage() {
                       disabled={!rows?.length}
                       onClick={() => exportCSV(`usage-by-${breakdown}-${days}d.csv`, rows ?? [])}
                     >
-                      <Download className="h-3.5 w-3.5" /> 导出
+                      <Download className="h-3.5 w-3.5" /> {t("导出")}
                     </Button>
                   </div>
                 </div>
@@ -374,22 +380,22 @@ export default function UsagePage() {
           ) : clients.data ? (
             <>
               <Ribbon>
-                <RibbonCell label="活跃用户" tone="cobalt" value={formatNumber(clients.data.summary.active_users)} sub={`近 ${days} 天去重用户`} />
-                <RibbonCell label="Web 端用户" tone="teal" value={formatNumber(clients.data.summary.web_users)} sub="浏览器访问" />
-                <RibbonCell label="桌面端用户" tone="amber" value={formatNumber(clients.data.summary.desktop_users)} sub="Desktop 客户端" />
-                <RibbonCell label="有活跃记录天数" tone="violet" value={formatNumber(clients.data.summary.active_days)} sub={`近 ${days} 天`} />
+                <RibbonCell label={t("活跃用户")} tone="cobalt" value={formatNumber(clients.data.summary.active_users)} sub={t("近 {days} 天去重用户", { days })} />
+                <RibbonCell label={t("Web 端用户")} tone="teal" value={formatNumber(clients.data.summary.web_users)} sub={t("浏览器访问")} />
+                <RibbonCell label={t("桌面端用户")} tone="amber" value={formatNumber(clients.data.summary.desktop_users)} sub={t("Desktop 客户端")} />
+                <RibbonCell label={t("有活跃记录天数")} tone="violet" value={formatNumber(clients.data.summary.active_days)} sub={t("近 {days} 天", { days })} />
               </Ribbon>
 
               <section className="panel" style={{ marginTop: 16 }}>
                 <div className="panel-head" style={{ margin: 0, padding: "20px 24px 8px" }}>
                   <div>
-                    <div className="panel-title">每日活跃用户</div>
-                    <div className="panel-sub">按客户端类型统计每日去重活跃用户数</div>
+                    <div className="panel-title">{t("每日活跃用户")}</div>
+                    <div className="panel-sub">{t("按客户端类型统计每日去重活跃用户数")}</div>
                   </div>
                   <div className="legend">
-                    <span><i style={{ background: "var(--cobalt)" }} />总计</span>
+                    <span><i style={{ background: "var(--cobalt)" }} />{t("总计")}</span>
                     <span><i style={{ background: "var(--teal)" }} />Web</span>
-                    <span><i style={{ background: "var(--amber)" }} />桌面端</span>
+                    <span><i style={{ background: "var(--amber)" }} />{t("桌面端")}</span>
                   </div>
                 </div>
                 <div style={{ padding: "4px 24px 20px" }}>
@@ -400,9 +406,9 @@ export default function UsagePage() {
                         <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                         <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={28} />
                         <Tooltip content={<ChartTooltip />} />
-                        <Line type="monotone" dataKey="total" name="总活跃" stroke="var(--cobalt)" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="total" name={t("总活跃")} stroke="var(--cobalt)" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
                         <Line type="monotone" dataKey="web" name="Web" stroke="var(--teal)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                        <Line type="monotone" dataKey="desktop" name="桌面端" stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                        <Line type="monotone" dataKey="desktop" name={t("桌面端")} stroke="var(--amber)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -413,8 +419,8 @@ export default function UsagePage() {
                 <div className="panel">
                   <div className="panel-head" style={{ margin: 0, padding: "20px 24px 12px" }}>
                     <div>
-                      <div className="panel-title">操作系统分布</div>
-                      <div className="panel-sub">去重用户数与活跃记录</div>
+                      <div className="panel-title">{t("操作系统分布")}</div>
+                      <div className="panel-sub">{t("去重用户数与活跃记录")}</div>
                     </div>
                     <span className="tag mono">{clients.data.by_os.length} OS</span>
                   </div>
@@ -423,8 +429,8 @@ export default function UsagePage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>OS</TableHead>
-                          <TableHead className="text-right">用户数</TableHead>
-                          <TableHead className="text-right">活跃记录</TableHead>
+                          <TableHead className="text-right">{t("用户数")}</TableHead>
+                          <TableHead className="text-right">{t("活跃记录")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -442,8 +448,8 @@ export default function UsagePage() {
                 <div className="panel">
                   <div className="panel-head" style={{ margin: 0, padding: "20px 24px 12px" }}>
                     <div>
-                      <div className="panel-title">客户端版本分布</div>
-                      <div className="panel-sub">去重用户数（Top 15）</div>
+                      <div className="panel-title">{t("客户端版本分布")}</div>
+                      <div className="panel-sub">{t("去重用户数（Top 15）")}</div>
                     </div>
                     <span className="tag mono">{clients.data.by_version.length} VER</span>
                   </div>
@@ -451,9 +457,9 @@ export default function UsagePage() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>版本</TableHead>
-                          <TableHead className="text-right">用户数</TableHead>
-                          <TableHead className="text-right">活跃记录</TableHead>
+                          <TableHead>{t("版本")}</TableHead>
+                          <TableHead className="text-right">{t("用户数")}</TableHead>
+                          <TableHead className="text-right">{t("活跃记录")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -476,16 +482,17 @@ export default function UsagePage() {
         </>
       )}
 
-      <PageFoot left="用量来自 task_usage 任务级账本 · 按任务日期聚合" right="ATLAS / USAGE" />
+      <PageFoot left={t("用量来自 task_usage 任务级账本 · 按任务日期聚合")} right="ATLAS / USAGE" />
     </div>
   );
 }
 
 function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind: string; totals: any }) {
+  const { t } = useI18n();
   if (!rows?.length) {
-    return <div className="rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">暂无用量数据</div>;
+    return <div className="rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("暂无用量数据")}</div>;
   }
-  const labelHeader = kind === "model" ? "模型" : kind === "workspace" ? "工作区" : kind === "provider" ? "Provider" : "Agent";
+  const labelHeader = kind === "model" ? t("模型") : kind === "workspace" ? t("工作区") : kind === "provider" ? "Provider" : "Agent";
   const sumTokens = rows.reduce((acc, r) => acc + (r.total_tokens ?? 0), 0) || 1;
   const maxTokens = Math.max(1, ...rows.map((r) => r.total_tokens ?? 0));
   const sumCost = rows.reduce((acc, r) => acc + (r.cost_usd ?? 0), 0);
@@ -496,11 +503,11 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
     <div className="data-table">
       <div className="dt-head">
         <span>{labelHeader}</span>
-        <span>Token 用量</span>
-        <span className="r">任务次数</span>
-        <span className="r">占比</span>
-        <span className="r">估算成本</span>
-        <span className="r">未定价 Token</span>
+        <span>{t("Token 用量")}</span>
+        <span className="r">{t("任务次数")}</span>
+        <span className="r">{t("占比")}</span>
+        <span className="r">{t("估算成本")}</span>
+        <span className="r">{t("未定价 Token")}</span>
       </div>
       {rows.map((r: any, idx: number) => {
         const color = categoryColor(r.model ?? r.name ?? r.id ?? r.provider ?? "");
@@ -520,12 +527,10 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
           );
         const sub =
           kind === "model"
-            ? `${r.id} · 缓存读取 ${formatTokens(r.cache_read_tokens)}`
+            ? t("{id} · 缓存读取 {tokens}", { id: r.id, tokens: formatTokens(r.cache_read_tokens) })
             : kind === "agent"
-              ? `缓存读取 ${formatTokens(r.cache_read_tokens ?? 0)} · 成本 ${formatUSD(r.cost_usd)}`
-              : kind === "workspace"
-                ? `缓存读取 ${formatTokens(r.cache_read_tokens ?? 0)}`
-                : `缓存读取 ${formatTokens(r.cache_read_tokens ?? 0)}`;
+              ? t("缓存读取 {tokens} · 成本 {cost}", { tokens: formatTokens(r.cache_read_tokens ?? 0), cost: formatUSD(r.cost_usd) })
+              : t("缓存读取 {tokens}", { tokens: formatTokens(r.cache_read_tokens ?? 0) });
         return (
           <div key={`${r.id}-${r.name}-${idx}`} className="dt-row">
             <div className="dt-model">
@@ -551,7 +556,7 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
         );
       })}
       <div className="dt-total">
-        <span>合计 · {rows.length} 个{labelHeader}</span>
+        <span>{t("合计 · {count} 个{label}", { count: rows.length, label: labelHeader })}</span>
         <span className="mono">{formatTokens(sumTokens)}</span>
         <span className="r mono">{formatNumber(sumTasks || totals?.tasks)}</span>
         <span className="r mono">100%</span>

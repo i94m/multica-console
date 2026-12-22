@@ -8,11 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
+import { useI18n } from "@/i18n";
 
 export default function SkillDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams();
   const { data, loading, error, reload } = useFetch<any>(`/api/skills/${id}`);
-  if (loading && !data) return <LoadingBlock />;
+  if (loading && !data) return <LoadingBlock label={t("正在加载数据...")} />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data) return null;
   const { skill: s, files, agents } = data;
@@ -41,13 +43,13 @@ export default function SkillDetailPage() {
             </div>
             <div className="chips" style={{ marginTop: 10 }}>
               <span>
-                工作区 <Link to={`/workspaces/${s.workspace_id}`} className="link-quiet"><em>{s.workspace_name}</em></Link>
+                {t("工作区")} <Link to={`/workspaces/${s.workspace_id}`} className="link-quiet"><em>{s.workspace_name}</em></Link>
               </span>
-              <span>版本 <em>{s.version_count ?? 1}</em></span>
-              <span>文件 <em>{s.file_count}</em></span>
-              <span>体量 <em>{formatBytes(s.total_bytes ?? 0)}</em></span>
-              <span>创建者 <em>{s.creator_name ?? "-"}</em></span>
-              <span>更新于 <em>{relativeTime(s.updated_at)}</em></span>
+              <span>{t("版本")} <em>{s.version_count ?? 1}</em></span>
+              <span>{t("文件")} <em>{s.file_count}</em></span>
+              <span>{t("体量")} <em>{formatBytes(s.total_bytes ?? 0)}</em></span>
+              <span>{t("创建者")} <em>{s.creator_name ?? "-"}</em></span>
+              <span>{t("更新于")} <em>{relativeTime(s.updated_at)}</em></span>
             </div>
             {s.description && <p>{s.description}</p>}
           </div>
@@ -68,18 +70,18 @@ export default function SkillDetailPage() {
               </div>
               <div className="tag mono" style={{ letterSpacing: ".04em" }}>SKILL.md</div>
               <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-faint)" }}>
-                {s.file_count} 个附加文件 · {formatBytes(s.total_bytes ?? 0)}
+                {t("{count} 个附加文件", { count: s.file_count })} · {formatBytes(s.total_bytes ?? 0)}
               </span>
             </div>
             <pre style={{ margin: 0, maxHeight: 560, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", padding: "18px 22px", background: "var(--surface)", fontFamily: "var(--mono)", fontSize: 11.5, lineHeight: 1.85, color: "var(--ink-soft)" }} className="scrollbar-thin">
-{s.content || "（无内容）"}
+{s.content || t("（无内容）")}
             </pre>
           </div>
 
           {files?.length > 0 && (
             <div>
               <h2 style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontSize: 13, fontWeight: 750 }}>
-                <FileText className="h-4 w-4 text-ink-muted" /> 附加文件 <span className="tag mono">{files.length}</span>
+                <FileText className="h-4 w-4 text-ink-muted" /> {t("附加文件")} <span className="tag mono">{files.length}</span>
               </h2>
               <div className="space-y-4">
                 {files.map((f: any) => (
@@ -89,7 +91,7 @@ export default function SkillDetailPage() {
                       <span style={{ fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-faint)" }}>{formatDate(f.updated_at)}</span>
                     </div>
                     <pre style={{ margin: 0, maxHeight: 320, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", padding: "16px 20px", background: "var(--surface)", fontFamily: "var(--mono)", fontSize: 11, lineHeight: 1.8, color: "var(--ink-soft)" }} className="scrollbar-thin">
-{f.content || "（空文件）"}
+{f.content || t("（空文件）")}
                     </pre>
                   </div>
                 ))}
@@ -101,23 +103,23 @@ export default function SkillDetailPage() {
         <div className="col-span-12 space-y-4 lg:col-span-4">
           <div className="panel panel-pad">
             <div className="panel-head" style={{ marginBottom: 8 }}>
-              <div className="panel-title">基本信息</div>
+              <div className="panel-title">{t("基本信息")}</div>
               <span className="tag mono">META</span>
             </div>
             <div className="sys-list">
               {[
-                ["可见性", s.visibility],
-                ["版本", `rev ${s.revision}`],
-                ["创建者", s.creator_name ?? "-"],
-                ["创建时间", formatDate(s.created_at)],
-                ["更新时间", formatDate(s.updated_at)],
-                ["文件数", String(s.file_count)],
-                ["绑定 Agent", `${s.enabled_agent_count ?? s.agent_count}/${s.agent_count}`],
-                ["版本数", String(s.version_count ?? 1)],
-                ["内容行数", formatNumber(s.line_count ?? 0)],
-                ["主内容", formatBytes(s.content_bytes ?? 0)],
-                ["附件大小", formatBytes(s.files_bytes ?? 0)],
-                ["总大小", formatBytes(s.total_bytes ?? 0)],
+                [t("可见性"), s.visibility],
+                [t("版本"), `rev ${s.revision}`],
+                [t("创建者"), s.creator_name ?? "-"],
+                [t("创建时间"), formatDate(s.created_at)],
+                [t("更新时间"), formatDate(s.updated_at)],
+                [t("文件数"), String(s.file_count)],
+                [t("绑定 Agent"), `${s.enabled_agent_count ?? s.agent_count}/${s.agent_count}`],
+                [t("版本数"), String(s.version_count ?? 1)],
+                [t("内容行数"), formatNumber(s.line_count ?? 0)],
+                [t("主内容"), formatBytes(s.content_bytes ?? 0)],
+                [t("附件大小"), formatBytes(s.files_bytes ?? 0)],
+                [t("总大小"), formatBytes(s.total_bytes ?? 0)],
               ].map(([k, v]) => (
                 <div key={k} className="sys-row">
                   <span>{k}</span>
@@ -129,7 +131,7 @@ export default function SkillDetailPage() {
 
           <div className="panel panel-pad">
             <div className="panel-head" style={{ marginBottom: 8 }}>
-              <div className="panel-title">绑定 Agent</div>
+              <div className="panel-title">{t("绑定 Agent")}</div>
               <span className="tag mono">{agents?.length ?? 0}</span>
             </div>
             <div>
@@ -152,19 +154,19 @@ export default function SkillDetailPage() {
                     <Avatar name={a.name} size="xs" />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</div>
-                      {a.archived_at && <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--ink-faint)" }}>已归档</div>}
+                      {a.archived_at && <div style={{ fontFamily: "var(--mono)", fontSize: 8.5, color: "var(--ink-faint)" }}>{t("已归档")}</div>}
                     </div>
                   </div>
-                  <Badge variant={a.enabled ? "success" : "secondary"}>{a.enabled ? "启用" : "禁用"}</Badge>
+                  <Badge variant={a.enabled ? "success" : "secondary"}>{a.enabled ? t("启用") : t("禁用")}</Badge>
                 </Link>
               ))}
-              {!agents?.length && <p style={{ padding: "20px 0", textAlign: "center", fontSize: 11, color: "var(--ink-muted)" }}>未绑定 Agent</p>}
+              {!agents?.length && <p style={{ padding: "20px 0", textAlign: "center", fontSize: 11, color: "var(--ink-muted)" }}>{t("未绑定 Agent")}</p>}
             </div>
           </div>
         </div>
       </div>
 
-      <NoteStrip lead="说明" items={["绑定 Agent 的启用状态由 Multica 维护。"]} />
+      <NoteStrip lead={t("说明")} items={[t("绑定 Agent 的启用状态由 Multica 维护。")]} />
       <PageFoot left="ATLAS / SKILL" />
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { apiGet } from "@/lib/api";
 import { AuthContext, type AdminUser, firstPermittedPath, hasPermission, isSuperAdmin, useAuth } from "@/auth";
+import { useI18n } from "@/i18n";
 import { LoadingBlock, PageHeader } from "@/components/ui/misc";
 import LoginPage from "@/pages/LoginPage";
 import Layout from "@/components/Layout";
@@ -20,15 +21,16 @@ import RankingsPage from "@/pages/RankingsPage";
 import AccountsPage from "@/pages/AccountsPage";
 
 function NoAccessPage({ message }: { message?: string }) {
+  const { t } = useI18n();
   return (
     <div>
       <PageHeader
         eyebrow="ACCESS DENIED"
-        title="无权访问"
-        description={message ?? "当前账号没有访问该页面的权限，请联系超级管理员分配权限。"}
+        title={t("无权访问")}
+        description={t(message ?? "当前账号没有访问该页面的权限，请联系超级管理员分配权限。")}
       />
       <div className="rounded-[14px] border border-dashed border-line bg-paper py-16 text-center text-xs text-ink-muted">
-        如需访问，请联系超级管理员在「账号管理」中为你的账号开启对应页面权限。
+        {t("如需访问，请联系超级管理员在「账号管理」中为你的账号开启对应页面权限。")}
       </div>
     </div>
   );
@@ -43,13 +45,15 @@ function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) 
 
 function HomeRoute() {
   const { user } = useAuth();
+  const { t } = useI18n();
   if (hasPermission(user, "overview")) return <OverviewPage />;
   const target = firstPermittedPath(user);
   if (target && target !== "/") return <Navigate to={target} replace />;
-  return <NoAccessPage message="当前账号尚未分配任何页面权限，请联系超级管理员在「账号管理」中分配权限。" />;
+  return <NoAccessPage message={t("当前账号尚未分配任何页面权限，请联系超级管理员在「账号管理」中分配权限。")} />;
 }
 
 export default function App() {
+  const { t } = useI18n();
   const [user, setUser] = useState<AdminUser | null | undefined>(undefined);
 
   useEffect(() => {
@@ -68,7 +72,7 @@ export default function App() {
   if (user === undefined) {
     return (
       <div className="flex h-full items-center justify-center">
-        <LoadingBlock label="正在加载控制台..." />
+        <LoadingBlock label={t("正在加载控制台...")} />
       </div>
     );
   }

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_A
 import { StatusBadge } from "@/components/StatusBadge";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { ICO_CLASS, TONE_CLASS, TONE_VAR, type Tone } from "@/lib/tone";
+import { useI18n } from "@/i18n";
 
 const providerTone: Record<string, Tone> = {
   opencode: "cobalt",
@@ -21,11 +22,12 @@ const providerTone: Record<string, Tone> = {
 };
 
 export default function RuntimesPage() {
+  const { t } = useI18n();
   const { data, loading, error, reload } = useFetch<any>("/api/runtimes");
   const sys = useFetch<any>("/api/system");
   const [statusFilter, setStatusFilter] = useState("");
 
-  if (loading && !data) return <LoadingBlock />;
+  if (loading && !data) return <LoadingBlock label={t("正在加载数据...")} />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
 
   const all = data?.items ?? [];
@@ -44,19 +46,19 @@ export default function RuntimesPage() {
       <PageHeader
         index="08"
         eyebrow="RUNTIMES"
-        suffix={`${total} 个 Runtime`}
-        title="运行时"
-        description="Agent 运行节点（Runtime）的在线状态、Provider 分布与最近心跳。"
+        suffix={t("{count} 个 Runtime", { count: formatNumber(total) })}
+        title={t("运行时")}
+        description={t("Agent 运行节点（Runtime）的在线状态、Provider 分布与最近心跳。")}
         actions={
           <>
             <Select value={statusFilter || SELECT_ALL} onValueChange={(v) => setStatusFilter(v === SELECT_ALL ? "" : v)}>
               <SelectTrigger className="w-[108px]">
-                <SelectValue placeholder="全部状态" />
+                <SelectValue placeholder={t("全部状态")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={SELECT_ALL}>全部状态</SelectItem>
-                <SelectItem value="online">在线</SelectItem>
-                <SelectItem value="offline">离线</SelectItem>
+                <SelectItem value={SELECT_ALL}>{t("全部状态")}</SelectItem>
+                <SelectItem value="online">{t("在线")}</SelectItem>
+                <SelectItem value="offline">{t("离线")}</SelectItem>
               </SelectContent>
             </Select>
             <RefreshButton loading={loading || sys.loading} error={error || sys.error} onRefresh={() => { reload(); sys.reload(); }} />
@@ -65,14 +67,14 @@ export default function RuntimesPage() {
       />
 
       <Ribbon>
-        <RibbonCell label="RUNTIME 总数" tone="cobalt" value={formatNumber(total)} sub={<><b>{providers.length}</b> 种 Provider</>} />
-        <RibbonCell label="在线" tone="teal" value={formatNumber(online)} meter={total ? online / total : 0} sub={<>在线率 <span className="ok">{total ? `${((online / total) * 100).toFixed(0)}%` : "-"}</span></>} />
-        <RibbonCell label="离线" tone="amber" value={formatNumber(total - online)} sub="长时间离线可考虑清理" />
+        <RibbonCell label={t("RUNTIME 总数")} tone="cobalt" value={formatNumber(total)} sub={<><b>{providers.length}</b> {t("种 Provider")}</>} />
+        <RibbonCell label={t("在线")} tone="teal" value={formatNumber(online)} meter={total ? online / total : 0} sub={<>{t("在线率")} <span className="ok">{total ? `${((online / total) * 100).toFixed(0)}%` : "-"}</span></>} />
+        <RibbonCell label={t("离线")} tone="amber" value={formatNumber(total - online)} sub={t("长时间离线可考虑清理")} />
         <RibbonCell
-          label="用量汇总状态"
+          label={t("用量汇总状态")}
           tone="violet"
           value={sys.data?.rollup?.watermark_at ? relativeTime(sys.data.rollup.watermark_at) : "-"}
-          sub={<>数据库 <b>{dbSize} GB</b> · 延迟 <b>{sys.data?.db_latency_ms ?? "-"} ms</b></>}
+          sub={<>{t("数据库")} <b>{dbSize} GB</b> · {t("延迟")} <b>{sys.data?.db_latency_ms ?? "-"} ms</b></>}
         />
       </Ribbon>
 
@@ -81,10 +83,10 @@ export default function RuntimesPage() {
           <div className="panel panel-pad">
             <div className="panel-head" style={{ marginBottom: 12 }}>
               <div>
-                <div className="panel-title">Provider 分布</div>
-                <div className="panel-sub">按 Runtime 数量统计</div>
+                <div className="panel-title">{t("Provider 分布")}</div>
+                <div className="panel-sub">{t("按 Runtime 数量统计")}</div>
               </div>
-              <span className="tag mono">{providers.length} 种</span>
+              <span className="tag mono">{t("{count} 种", { count: providers.length })}</span>
             </div>
             <div className="space-y-3.5">
               {providerCounts.map((p) => {
@@ -101,29 +103,29 @@ export default function RuntimesPage() {
                   </div>
                 );
               })}
-              {!providerCounts.length && <p className="py-8 text-center text-xs text-ink-muted">暂无 Runtime</p>}
+              {!providerCounts.length && <p className="py-8 text-center text-xs text-ink-muted">{t("暂无 Runtime")}</p>}
             </div>
           </div>
 
           <div className="panel panel-pad">
             <div className="panel-head" style={{ marginBottom: 8 }}>
               <div>
-                <div className="panel-title">系统信息</div>
-                <div className="panel-sub">运行镜像与数据库连接状态</div>
+                <div className="panel-title">{t("系统信息")}</div>
+                <div className="panel-sub">{t("运行镜像与数据库连接状态")}</div>
               </div>
-              <span className="sys-status"><i /> 运行正常</span>
+              <span className="sys-status"><i /> {t("运行正常")}</span>
             </div>
             <div className="sys-list">
-              <div className="sys-row"><span>Multica 版本</span><b>{sys.data?.version ?? "-"}</b></div>
-              <div className="sys-row"><span>数据库大小</span><b>{dbSize} GB</b></div>
-              <div className="sys-row"><span>数据库延迟</span><b>{sys.data?.db_latency_ms ?? "-"} ms</b></div>
+              <div className="sys-row"><span>{t("Multica 版本")}</span><b>{sys.data?.version ?? "-"}</b></div>
+              <div className="sys-row"><span>{t("数据库大小")}</span><b>{dbSize} GB</b></div>
+              <div className="sys-row"><span>{t("数据库延迟")}</span><b>{sys.data?.db_latency_ms ?? "-"} ms</b></div>
               <div className="sys-row">
-                <span>上次汇总</span>
+                <span>{t("上次汇总")}</span>
                 <b>{sys.data?.rollup?.last_run_finished_at ? relativeTime(sys.data.rollup.last_run_finished_at) : "-"}</b>
               </div>
               {sys.data?.rollup?.last_error && (
                 <div className="sys-row" style={{ color: "var(--danger)" }}>
-                  <span>汇总报错</span>
+                  <span>{t("汇总报错")}</span>
                   <b className="truncate" style={{ color: "var(--danger)" }}>{sys.data.rollup.last_error}</b>
                 </div>
               )}
@@ -134,19 +136,19 @@ export default function RuntimesPage() {
         <div className="panel col-7" style={{ overflow: "hidden" }}>
           <div className="panel-head" style={{ margin: 0, padding: "20px 24px 12px" }}>
             <div>
-              <div className="panel-title">全部 Runtime</div>
-              <div className="panel-sub">在线状态、Provider、设备与最近心跳</div>
+              <div className="panel-title">{t("全部 Runtime")}</div>
+              <div className="panel-sub">{t("在线状态、Provider、设备与最近心跳")}</div>
             </div>
-            <span className="tag mono">{items.length} 条</span>
+            <span className="tag mono">{t("{count} 条", { count: items.length })}</span>
           </div>
           <div className="dir-head rt-head">
             <span>Runtime</span>
-            <span>Provider · 模式</span>
-            <span>设备</span>
+            <span>{t("Provider · 模式")}</span>
+            <span>{t("设备")}</span>
             <span>Owner</span>
-            <span className="text-right">30 天任务</span>
+            <span className="text-right">{t("30 天任务")}</span>
             <span className="text-right">Token</span>
-            <span className="text-right">心跳</span>
+            <span className="text-right">{t("心跳")}</span>
           </div>
           <div style={{ maxHeight: 720, overflow: "auto" }} className="scrollbar-thin">
             {items.map((r: any) => {
@@ -179,7 +181,7 @@ export default function RuntimesPage() {
                   </div>
                   <div className="dir-metric">
                     <div className="s" style={{ marginTop: 0, whiteSpace: "normal", lineHeight: 1.45 }} title={r.device_info ?? ""}>{r.device_info || "—"}</div>
-                    <div className="s" style={{ fontFamily: "var(--mono)" }}>创建于 {formatDate(r.created_at)}</div>
+                    <div className="s" style={{ fontFamily: "var(--mono)" }}>{t("创建于 {date}", { date: formatDate(r.created_at) })}</div>
                   </div>
                   <div className="dir-metric">
                     <div className="s" style={{ marginTop: 0, color: "var(--ink-soft)", fontWeight: 600 }}>{r.owner_name ?? "—"}</div>
@@ -199,12 +201,12 @@ export default function RuntimesPage() {
                 </div>
               );
             })}
-            {!items.length && <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">暂无 Runtime</div>}
+            {!items.length && <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("暂无 Runtime")}</div>}
           </div>
         </div>
       </section>
 
-      <NoteStrip lead="说明" items={["Runtime 在线状态每 30–60 秒聚合。"]} />
+      <NoteStrip lead={t("说明")} items={[t("Runtime 在线状态每 30–60 秒聚合。")]} />
       <PageFoot left="ATLAS / INFRASTRUCTURE · RUNTIMES" />
     </div>
   );

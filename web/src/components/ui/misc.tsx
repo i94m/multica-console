@@ -4,38 +4,42 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useI18n } from "@/i18n";
 
 export function Spinner({ className }: { className?: string }) {
   return <span className={cn("inline-block h-4 w-4 animate-spin rounded-[4px] border-2 border-cobalt-100 border-t-cobalt", className)} />;
 }
 
-export function LoadingBlock({ label = "正在加载数据..." }: { label?: string }) {
+export function LoadingBlock({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-[46vh] flex-col items-center justify-center gap-3.5">
       <Spinner />
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint">{label}</span>
+      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint">{t(label ?? "正在加载数据...")}</span>
     </div>
   );
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-line bg-paper px-6 py-10 text-xs text-danger">
       <span className="font-medium">{message}</span>
       {onRetry && (
         <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" /> 重试
+          <RefreshCw className="h-3.5 w-3.5" /> {t("重试")}
         </Button>
       )}
     </div>
   );
 }
 
-export function EmptyBlock({ title = "暂无数据", description }: { title?: string; description?: string }) {
+export function EmptyBlock({ title, description }: { title?: string; description?: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line bg-paper px-6 py-12 text-center">
       <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-faint">EMPTY</span>
-      <p className="text-sm font-bold text-ink-soft">{title}</p>
+      <p className="text-sm font-bold text-ink-soft">{t(title ?? "暂无数据")}</p>
       {description && <p className="text-xs text-ink-muted">{description}</p>}
     </div>
   );

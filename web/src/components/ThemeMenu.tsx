@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,12 +23,14 @@ type Theme = keyof typeof options;
 const accents = { indigo: "靛蓝", violet: "紫罗兰", cyan: "青蓝", graphite: "石墨" } as const;
 
 export default function ThemeMenu() {
+  const { t } = useI18n();
   const [accent, setAccent] = useState(() => document.documentElement.dataset.accent || "indigo");
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = document.documentElement.dataset.theme;
     return saved === "light" || saved === "dark" ? saved : "auto";
   });
   const { Icon, label, viewBox } = options[theme];
+  const localizedLabel = t(label);
 
   function changeTheme(value: string) {
     if (value !== "auto" && value !== "light" && value !== "dark") return;
@@ -40,23 +44,28 @@ export default function ThemeMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="theme-trigger shrink-0" aria-label={`切换主题：${label}`} title={`主题：${label}`}>
-          <Icon size={16} viewBox={viewBox} aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="theme-trigger shrink-0" aria-label={t("切换主题：{label}", { label: localizedLabel })}>
+              <Icon size={16} viewBox={viewBox} aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top">{t("切换主题：{label}", { label: localizedLabel })}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end" className="min-w-[136px]">
-        <DropdownMenuLabel>外观主题</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={changeTheme} aria-label="外观主题">
+        <DropdownMenuLabel>{t("外观主题")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme} onValueChange={changeTheme} aria-label={t("外观主题")}>
           {Object.entries(options).map(([value, { label, Icon, viewBox }]) => (
             <DropdownMenuRadioItem key={value} value={value}>
-              <Icon size={14} viewBox={viewBox} aria-hidden="true" /> {label}
+              <Icon size={14} viewBox={viewBox} aria-hidden="true" /> {t(label)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>主题色</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={accent} aria-label="主题色" onValueChange={(value) => {
+        <DropdownMenuLabel>{t("主题色")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={accent} aria-label={t("主题色")} onValueChange={(value) => {
           if (!(value in accents)) return;
           setAccent(value);
           document.documentElement.dataset.accent = value;
@@ -64,7 +73,7 @@ export default function ThemeMenu() {
         }}>
           {Object.entries(accents).map(([value, name]) => (
             <DropdownMenuRadioItem key={value} value={value}>
-              <span data-accent={value} className="h-3.5 w-3.5 shrink-0 rounded-full bg-cobalt" aria-hidden="true" />{name}
+              <span data-accent={value} className="h-3.5 w-3.5 shrink-0 rounded-full bg-cobalt" aria-hidden="true" />{t(name)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -11,8 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
+import { useI18n } from "@/i18n";
 
 export default function SkillsPage() {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const ws = useFetch<any>("/api/workspaces");
@@ -27,9 +29,9 @@ export default function SkillsPage() {
       <PageHeader
         index="07"
         eyebrow="SKILLS"
-        suffix={`${items.length} 个 Skill`}
+        suffix={t("{count} 个 Skill", { count: formatNumber(items.length) })}
         title="Skill"
-        description="工作区技能库：主内容、附加文件、版本与绑定的 Agent。"
+        description={t("工作区技能库：主内容、附加文件、版本与绑定的 Agent。")}
         actions={
           <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
@@ -38,18 +40,18 @@ export default function SkillsPage() {
       <div className="filterbar">
         <span className="filter-label">
           <span className="tick" />
-          筛选
+          {t("筛选")}
         </span>
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-          <Input className="h-8 pl-8" aria-label="搜索 Skill" placeholder="搜索名称 / 描述 / 工作区" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="h-8 pl-8" aria-label={t("搜索 Skill")} placeholder={t("搜索名称 / 描述 / 工作区")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
-            <SelectValue placeholder="全部工作区" />
+            <SelectValue placeholder={t("全部工作区")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+            <SelectItem value={SELECT_ALL}>{t("全部工作区")}</SelectItem>
             {ws.data?.items?.map((w: any) => (
               <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
             ))}
@@ -59,14 +61,14 @@ export default function SkillsPage() {
       </div>
 
       <Ribbon>
-        <RibbonCell label="SKILL 总数" tone="cobalt" value={formatNumber(items.length)} sub="工作区技能库" />
-        <RibbonCell label="启用绑定" tone="teal" value={formatNumber(totalBindings)} sub="被 Agent 启用的绑定次数" />
-        <RibbonCell label="版本总数" tone="violet" value={formatNumber(totalVersions)} sub="各 Skill 版本数量之和" />
-        <RibbonCell label="内容体量" tone="amber" value={formatBytes(sum("total_bytes"))} sub={<>共 <b>{formatNumber(sum("line_count"))}</b> 行内容</>} />
+        <RibbonCell label={t("SKILL 总数")} tone="cobalt" value={formatNumber(items.length)} sub={t("工作区技能库")} />
+        <RibbonCell label={t("启用绑定")} tone="teal" value={formatNumber(totalBindings)} sub={t("被 Agent 启用的绑定次数")} />
+        <RibbonCell label={t("版本总数")} tone="violet" value={formatNumber(totalVersions)} sub={t("各 Skill 版本数量之和")} />
+        <RibbonCell label={t("内容体量")} tone="amber" value={formatBytes(sum("total_bytes"))} sub={<>{t("共")} <b>{formatNumber(sum("line_count"))}</b> {t("行内容")}</>} />
       </Ribbon>
 
       {loading && !data ? (
-        <LoadingBlock />
+        <LoadingBlock label={t("正在加载数据...")} />
       ) : error && !data ? (
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
@@ -84,7 +86,7 @@ export default function SkillsPage() {
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <span className="tag mono">rev {s.revision}</span>
-                  <span className="tag cobalt">{s.version_count ?? 1} 版</span>
+                  <span className="tag cobalt">{t("{count} 版", { count: s.version_count ?? 1 })}</span>
                   <span className="dir-arrow" style={{ width: 28, height: 28 }}>
                     <ArrowRight />
                   </span>
@@ -97,13 +99,13 @@ export default function SkillsPage() {
                   <span className="tag" style={{ height: 20 }}>{s.workspace_name}</span>
                   <span className="font-mono text-[9.5px]">{s.visibility}</span>
                 </div>
-                <p className="line-clamp-2 break-words" style={{ marginTop: 10, height: "3.2em", fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-muted)" }} title={s.description || "暂无描述"}>{s.description || "暂无描述"}</p>
+                <p className="line-clamp-2 break-words" style={{ marginTop: 10, height: "3.2em", fontSize: 11.5, lineHeight: 1.6, color: "var(--ink-muted)" }} title={s.description || t("暂无描述")}>{s.description || t("暂无描述")}</p>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line-soft)", gap: 8 }}>
                 <div>
                   <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{s.file_count}</div>
-                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>文件</div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>{t("文件")}</div>
                 </div>
                 <div>
                   <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{s.enabled_agent_count ?? s.agent_count}/{s.agent_count}</div>
@@ -111,22 +113,22 @@ export default function SkillsPage() {
                 </div>
                 <div>
                   <div className="font-mono" style={{ fontSize: 14, fontWeight: 700 }}>{formatNumber(s.line_count ?? 0)}</div>
-                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>行数</div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 8, letterSpacing: ".1em", color: "var(--ink-faint)" }}>{t("行数")}</div>
                 </div>
               </div>
               <div style={{ marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-faint)" }}>
                 <span className="truncate">{s.creator_name ?? "-"} · {formatBytes(s.total_bytes ?? 0)}</span>
-                <span className="shrink-0">更新于 {relativeTime(s.updated_at)}</span>
+                <span className="shrink-0">{t("更新于 {time}", { time: relativeTime(s.updated_at) })}</span>
               </div>
             </Link>
           ))}
           {!items.length && (
-            <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的 Skill</div>
+            <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("没有匹配的 Skill")}</div>
           )}
         </div>
       )}
 
-      <NoteStrip lead="说明" items={["内容体量为主内容与附加文件之和。"]} />
+      <NoteStrip lead={t("说明")} items={[t("内容体量为主内容与附加文件之和。")]} />
       <PageFoot left="ATLAS / SKILLS" />
     </div>
   );

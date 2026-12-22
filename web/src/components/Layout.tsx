@@ -2,6 +2,8 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ChevronDown, KeyRound, LogOut, LayoutDashboard, Trophy, ChartNoAxesCombined, PanelsTopLeft, Users, Bot, Sparkles, Server, UserCog } from "lucide-react";
 import { hasPermission, isSuperAdmin, ROLE_LABELS, useAuth } from "@/auth";
+import { useI18n } from "@/i18n";
+import LanguageMenu from "@/components/LanguageMenu";
 import { apiGet, apiPost } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -50,6 +52,7 @@ const navItems = [
 
 function NavLinks() {
   const { user } = useAuth();
+  const { t } = useI18n();
   return (
     <>
       {navItems
@@ -57,7 +60,7 @@ function NavLinks() {
         .map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
             <item.icon aria-hidden="true" />
-            {item.label}
+            {t(item.label)}
           </NavLink>
         ))}
     </>
@@ -66,6 +69,7 @@ function NavLinks() {
 
 export default function Layout() {
   const { user, setUser } = useAuth();
+  const { t } = useI18n();
   const [pwdOpen, setPwdOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const form = useForm({ defaultValues: { current_password: "", new_password: "" } });
@@ -85,10 +89,10 @@ export default function Layout() {
     try {
       await apiPost("/api/auth/change-password", values);
       apiGet("/api/auth/me").catch(() => {});
-      toast.success("密码已更新");
+      toast.success(t("密码已更新"));
       form.reset();
     } catch (err: any) {
-      toast.error(err?.message ?? "修改失败");
+      toast.error(err?.message ?? t("修改失败"));
     } finally {
       setPwdBusy(false);
     }
@@ -111,6 +115,7 @@ export default function Layout() {
           </nav>
 
           <div className="top-right">
+            <LanguageMenu />
             <ThemeMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -119,7 +124,7 @@ export default function Layout() {
                   variant="ghost"
                   size="sm"
                   className="account h-auto gap-2 rounded-[8px] px-1 py-0.5 font-bold"
-                  aria-label="账户菜单"
+                  aria-label={t("账户菜单")}
                 >
                   <span className="avatar-sm">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
                   <span className="hidden max-w-[90px] truncate sm:inline">{user?.username}</span>
@@ -132,7 +137,7 @@ export default function Layout() {
                     <span className="avatar-sm h-9 w-9 text-xs">{(user?.username ?? "A").slice(0, 1).toUpperCase()}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-bold text-ink">{user?.username}</span>
-                      <span className="mt-0.5 block text-[10px] font-medium text-ink-muted">{ROLE_LABELS[user?.role ?? ""] ?? user?.role}</span>
+                      <span className="mt-0.5 block text-[10px] font-medium text-ink-muted">{t(ROLE_LABELS[user?.role ?? ""] ?? user?.role ?? "")}</span>
                     </span>
                   </div>
                 </DropdownMenuLabel>
@@ -143,7 +148,7 @@ export default function Layout() {
                       setPwdOpen(true);
                     }}
                   >
-                    <KeyRound /> 修改密码
+                    <KeyRound /> {t("修改密码")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => {
@@ -151,7 +156,7 @@ export default function Layout() {
                     }}
                     className="text-danger focus:bg-danger-50 focus:text-danger [&_svg]:text-danger"
                   >
-                    <LogOut /> 退出登录
+                    <LogOut /> {t("退出登录")}
                   </DropdownMenuItem>
                 </div>
               </DropdownMenuContent>
@@ -171,35 +176,35 @@ export default function Layout() {
       <Dialog open={pwdOpen} onOpenChange={setPwdOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm p-5">
           <DialogHeader>
-            <DialogTitle>修改密码</DialogTitle>
-            <DialogDescription>更新控制台管理员登录密码，其他已登录会话会自动失效。</DialogDescription>
+            <DialogTitle>{t("修改密码")}</DialogTitle>
+            <DialogDescription>{t("更新控制台管理员登录密码，其他已登录会话会自动失效。")}</DialogDescription>
           </DialogHeader>
           <Form {...form}>
           <form onSubmit={form.handleSubmit(changePassword)} className="space-y-4">
-            <FormField control={form.control} name="current_password" rules={{ required: "请输入当前密码" }} render={({ field }) => (
+            <FormField control={form.control} name="current_password" rules={{ required: t("请输入当前密码") }} render={({ field }) => (
             <FormItem>
               <FormLabel>
-                当前密码
+                {t("当前密码")}
               </FormLabel>
               <FormControl><Input
                 {...field}
                 type="password"
-                placeholder="请输入当前密码"
+                placeholder={t("请输入当前密码")}
                 autoComplete="current-password"
                 required
               /></FormControl>
               <FormMessage />
             </FormItem>
             )} />
-            <FormField control={form.control} name="new_password" rules={{ required: "请输入新密码", minLength: { value: 8, message: "新密码至少 8 位" } }} render={({ field }) => (
+            <FormField control={form.control} name="new_password" rules={{ required: t("请输入新密码"), minLength: { value: 8, message: t("新密码至少 8 位") } }} render={({ field }) => (
             <FormItem>
               <FormLabel>
-                新密码（至少 8 位）
+                {t("新密码（至少 8 位）")}
               </FormLabel>
               <FormControl><Input
                 {...field}
                 type="password"
-                placeholder="请输入至少 8 位的新密码"
+                placeholder={t("请输入至少 8 位的新密码")}
                 autoComplete="new-password"
                 required
                 minLength={8}
@@ -209,10 +214,10 @@ export default function Layout() {
             )} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setPwdOpen(false)}>
-                取消
+                {t("取消")}
               </Button>
               <Button type="submit" variant="brand" disabled={pwdBusy}>
-                {pwdBusy ? "保存中..." : "保存"}
+                {pwdBusy ? t("保存中...") : t("保存")}
               </Button>
             </DialogFooter>
           </form>
@@ -223,11 +228,11 @@ export default function Layout() {
       <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>确认退出登录？</AlertDialogTitle>
-            <AlertDialogDescription>退出后需要重新输入账号和密码才能进入控制台。</AlertDialogDescription>
+            <AlertDialogTitle>{t("确认退出登录？")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("退出后需要重新输入账号和密码才能进入控制台。")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogCancel>{t("取消")}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               onClick={() => {
@@ -235,7 +240,7 @@ export default function Layout() {
                 void logout();
               }}
             >
-              退出登录
+              {t("退出登录")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

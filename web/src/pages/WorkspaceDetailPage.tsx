@@ -12,6 +12,7 @@ import { ChartTooltip, axisTick } from "@/components/charts";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell, SegBar } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useI18n } from "@/i18n";
 
 const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
   done: { label: "已完成", color: "var(--status-success)" },
@@ -21,6 +22,7 @@ const CATEGORY_STYLE: Record<string, { label: string; color: string }> = {
 };
 
 export default function WorkspaceDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams();
   const [tab, setTab] = useState("overview");
   const { data, loading, error, reload } = useFetch<any>(`/api/workspaces/${id}`);
@@ -31,11 +33,11 @@ export default function WorkspaceDetailPage() {
   const { workspace: w, members, agents, skills, projects, runtimes, issues, issue_summary: issueSummary, collab, usage_totals, usage_series, usage_by_model, usage_by_agent } = data;
 
   const tabs = [
-    { key: "overview", label: "概览" },
-    { key: "members", label: "成员", count: members?.length },
+    { key: "overview", label: t("概览") },
+    { key: "members", label: t("成员"), count: members?.length },
     { key: "agents", label: "Agent", count: agents?.length },
     { key: "skills", label: "Skill", count: skills?.length },
-    { key: "projects", label: "项目", count: projects?.length },
+    { key: "projects", label: t("项目"), count: projects?.length },
     { key: "runtimes", label: "Runtime", count: runtimes?.length },
     { key: "issues", label: "Issue", count: issues?.length },
   ];
@@ -47,17 +49,17 @@ export default function WorkspaceDetailPage() {
   const segOrder = ["started", "done", "unstarted", "closed"];
   const segs = segOrder
     .filter((k) => byCat[k])
-    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "var(--neutral-mark)", label: CATEGORY_STYLE[k]?.label ?? k }));
+    .map((k) => ({ value: byCat[k], color: CATEGORY_STYLE[k]?.color ?? "var(--neutral-mark)", label: t(CATEGORY_STYLE[k]?.label ?? k) }));
   const series = fillDailySeries(usage_series, 30, () => ({ date: "", total_tokens: 0 }));
   const totalSplit = splitCompact(usage_totals.total_tokens);
   const tone = toneFor(w.name);
   const collabCells = [
-    { label: "评论", value: formatNumber(collab?.comments_30d ?? 0), sub: "成员与 Agent 讨论" },
-    { label: "文档", value: formatNumber(collab?.docs_30d ?? 0), sub: "新增知识库文档" },
-    { label: "对话会话", value: formatNumber(collab?.chat_sessions_30d ?? 0), sub: "新建 Agent 会话" },
-    { label: "附件", value: formatNumber(collab?.attachments_30d ?? 0), sub: formatBytes(collab?.attachment_bytes_30d ?? 0) },
-    { label: "活跃用户", value: formatNumber(collab?.active_users_30d ?? 0), sub: "发起过任务" },
-    { label: "任务成功率", value: formatPercent(collab?.success_rate_30d ?? 0, 1), sub: `${formatNumber(collab?.tasks_30d ?? 0)} 次任务` },
+    { label: t("评论"), value: formatNumber(collab?.comments_30d ?? 0), sub: t("成员与 Agent 讨论") },
+    { label: t("文档"), value: formatNumber(collab?.docs_30d ?? 0), sub: t("新增知识库文档") },
+    { label: t("对话会话"), value: formatNumber(collab?.chat_sessions_30d ?? 0), sub: t("新建 Agent 会话") },
+    { label: t("附件"), value: formatNumber(collab?.attachments_30d ?? 0), sub: formatBytes(collab?.attachment_bytes_30d ?? 0) },
+    { label: t("活跃用户"), value: formatNumber(collab?.active_users_30d ?? 0), sub: t("发起过任务") },
+    { label: t("任务成功率"), value: formatPercent(collab?.success_rate_30d ?? 0, 1), sub: t("{count} 次任务", { count: formatNumber(collab?.tasks_30d ?? 0) }) },
   ];
 
   const rowStyle: React.CSSProperties = {
@@ -73,7 +75,7 @@ export default function WorkspaceDetailPage() {
 
   return (
     <div>
-      <Breadcrumb items={[{ label: "工作区", to: "/workspaces" }, { label: w.name }]} />
+      <Breadcrumb items={[{ label: t("工作区"), to: "/workspaces" }, { label: w.name }]} />
 
       <section className="masthead animate-fade-up">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, minWidth: 0 }}>
@@ -90,10 +92,10 @@ export default function WorkspaceDetailPage() {
             </div>
             <h1 style={{ marginTop: 8 }}>{w.name}</h1>
             <div className="chips" style={{ marginTop: 10 }}>
-              {w.issue_prefix && <span>前缀 <em>{w.issue_prefix}</em></span>}
-              <span>创建于 <em>{formatDate(w.created_at)}</em></span>
-              <span>最近任务 <em>{w.last_task_at ? relativeTime(w.last_task_at) : "-"}</em></span>
-              <span>在线 Runtime <em>{w.runtime_online_count} / {w.runtime_count}</em></span>
+              {w.issue_prefix && <span>{t("前缀")} <em>{w.issue_prefix}</em></span>}
+              <span>{t("创建于")} <em>{formatDate(w.created_at)}</em></span>
+              <span>{t("最近任务")} <em>{w.last_task_at ? relativeTime(w.last_task_at) : "-"}</em></span>
+              <span>{t("在线 Runtime")} <em>{w.runtime_online_count} / {w.runtime_count}</em></span>
             </div>
             {w.description && <p>{w.description}</p>}
           </div>
@@ -105,31 +107,31 @@ export default function WorkspaceDetailPage() {
 
       <Ribbon>
         <RibbonCell
-          label="成员 / AGENT"
+          label={t("成员 / AGENT")}
           tone="cobalt"
           value={`${w.member_count} / ${w.agent_count}`}
-          sub={<><b>{w.skill_count}</b> 个 Skill · <b>{w.project_count}</b> 个项目</>}
+          sub={<><b>{w.skill_count}</b> {t("个 Skill")} · <b>{w.project_count}</b> {t("个项目")}</>}
         />
         <RibbonCell
-          label="ISSUE 完成度"
+          label={t("ISSUE 完成度")}
           tone="teal"
           value={issueTotal ? (doneRate * 100).toFixed(1) : "-"}
           unit={issueTotal ? "%" : undefined}
           meter={doneRate}
-          sub={<>已完成 <b>{formatNumber(issueSummary?.done ?? 0)}</b> / {formatNumber(issueTotal)} · 待推进 <b>{formatNumber(issueSummary?.open ?? 0)}</b></>}
+          sub={<>{t("已完成")} <b>{formatNumber(issueSummary?.done ?? 0)}</b> / {formatNumber(issueTotal)} · {t("待推进")} <b>{formatNumber(issueSummary?.open ?? 0)}</b></>}
         />
         <RibbonCell
-          label="近 30 天 TOKEN"
+          label={t("近 30 天 TOKEN")}
           tone="violet"
           value={totalSplit.num}
           unit={totalSplit.unit}
-          sub={<>输入 <b>{formatTokens(usage_totals.input_tokens)}</b> · 输出 <b>{formatTokens(usage_totals.output_tokens)}</b></>}
+          sub={<>{t("输入")} <b>{formatTokens(usage_totals.input_tokens)}</b> · {t("输出")} <b>{formatTokens(usage_totals.output_tokens)}</b></>}
         />
         <RibbonCell
-          label="近 30 天估算成本"
+          label={t("近 30 天估算成本")}
           tone="amber"
           value={formatUSD(usage_totals.cost_usd)}
-          sub={usage_totals.unpriced_tokens > 0 ? <>含未定价 Token <b>{formatTokens(usage_totals.unpriced_tokens)}</b></> : "按上报 / 价目估算"}
+          sub={usage_totals.unpriced_tokens > 0 ? <>{t("含未定价 Token")} <b>{formatTokens(usage_totals.unpriced_tokens)}</b></> : t("按上报 / 价目估算")}
         />
       </Ribbon>
 
@@ -141,8 +143,8 @@ export default function WorkspaceDetailPage() {
             <div className="panel panel-pad col-5">
               <div className="panel-head">
                 <div>
-                  <div className="panel-title">Issue 完成度</div>
-                  <div className="panel-sub">工作区当前 Issue 状态分布（含近 30 天新增 / 完成）</div>
+                  <div className="panel-title">{t("Issue 完成度")}</div>
+                  <div className="panel-sub">{t("工作区当前 Issue 状态分布（含近 30 天新增 / 完成）")}</div>
                 </div>
                 <span className="tag mono">{formatNumber(issueTotal)} TOTAL</span>
               </div>
@@ -153,14 +155,14 @@ export default function WorkspaceDetailPage() {
                     <small style={{ fontSize: 22, fontWeight: 750, color: "var(--ink-faint)", marginLeft: 2 }}>%</small>
                   </div>
                   <div className="completion-note">
-                    <b>{formatNumber(issueSummary?.done ?? 0)}</b> / {formatNumber(issueTotal)} 已完成
+                    {t("已完成")} <b>{formatNumber(issueSummary?.done ?? 0)}</b> / {formatNumber(issueTotal)}
                   </div>
                 </div>
                 <div className="chips" style={{ justifyContent: "flex-end", maxWidth: 230 }}>
                   {segOrder.filter((k) => byCat[k]).map((k) => (
                     <span key={k}>
                       <i style={{ width: 6, height: 6, borderRadius: 2, background: CATEGORY_STYLE[k].color, display: "inline-block" }} />
-                      {CATEGORY_STYLE[k].label} <em>{formatNumber(byCat[k])}</em>
+                      {t(CATEGORY_STYLE[k].label)} <em>{formatNumber(byCat[k])}</em>
                     </span>
                   ))}
                 </div>
@@ -170,21 +172,21 @@ export default function WorkspaceDetailPage() {
                 {segOrder.filter((k) => byCat[k]).map((k) => (
                   <span key={k}>
                     <i style={{ background: CATEGORY_STYLE[k].color }} />
-                    {CATEGORY_STYLE[k].label} <b>{issueTotal ? formatPercent(byCat[k] / issueTotal, 1) : "-"}</b>
+                    {t(CATEGORY_STYLE[k].label)} <b>{issueTotal ? formatPercent(byCat[k] / issueTotal, 1) : "-"}</b>
                   </span>
                 ))}
               </div>
               <div className="stat-foot">
                 <div>
-                  <div className="k">近 30 天新增</div>
+                  <div className="k">{t("近 30 天新增")}</div>
                   <div className="v">{formatNumber(issueSummary?.created_30d ?? 0)}</div>
                 </div>
                 <div>
-                  <div className="k">近 30 天完成</div>
+                  <div className="k">{t("近 30 天完成")}</div>
                   <div className="v">{formatNumber(issueSummary?.done_30d ?? 0)}</div>
                 </div>
                 <div>
-                  <div className="k">待推进</div>
+                  <div className="k">{t("待推进")}</div>
                   <div className="v">{formatNumber(issueSummary?.open ?? 0)}</div>
                 </div>
               </div>
@@ -193,8 +195,8 @@ export default function WorkspaceDetailPage() {
             <div className="panel panel-pad col-7">
               <div className="panel-head">
                 <div>
-                  <div className="panel-title">协作与内容（近 30 天）</div>
-                  <div className="panel-sub">讨论、文档、对话、附件与任务完成情况</div>
+                  <div className="panel-title">{t("协作与内容（近 30 天）")}</div>
+                  <div className="panel-sub">{t("讨论、文档、对话、附件与任务完成情况")}</div>
                 </div>
                 <span className="tag">30 DAYS</span>
               </div>
@@ -214,8 +216,8 @@ export default function WorkspaceDetailPage() {
             <div className="panel panel-pad col-8 trend-fill-panel">
               <div className="panel-head" style={{ marginBottom: 8 }}>
                 <div>
-                  <div className="panel-title">近 30 天 Token 趋势</div>
-                  <div className="panel-sub">该工作区全部 Agent 与模型</div>
+                  <div className="panel-title">{t("近 30 天 Token 趋势")}</div>
+                  <div className="panel-sub">{t("该工作区全部 Agent 与模型")}</div>
                 </div>
                 <span className="tag cobalt mono">{formatTokens(usage_totals.total_tokens)}</span>
               </div>
@@ -233,7 +235,7 @@ export default function WorkspaceDetailPage() {
                     <XAxis dataKey="date" tickFormatter={(v) => v.slice(5)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={30} />
                     <YAxis tickFormatter={(v) => formatCompact(v)} tick={axisTick} axisLine={false} tickLine={false} width={44} />
                     <Tooltip content={<ChartTooltip formatter={(v) => formatTokens(v)} />} cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 4" }} />
-                    <Area type="monotone" dataKey="total_tokens" name="总 Token" stroke="var(--cobalt)" strokeWidth={2} fill="url(#wsTok)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
+                    <Area type="monotone" dataKey="total_tokens" name={t("总 Token")} stroke="var(--cobalt)" strokeWidth={2} fill="url(#wsTok)" dot={false} activeDot={{ r: 4, fill: "var(--surface)", stroke: "var(--cobalt)", strokeWidth: 2 }} isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
                 </div>
@@ -242,17 +244,17 @@ export default function WorkspaceDetailPage() {
 
             <div className="panel panel-pad col-4">
               <div className="panel-head" style={{ marginBottom: 8 }}>
-                <div className="panel-title">工作区信息</div>
+                <div className="panel-title">{t("工作区信息")}</div>
                 <span className="tag mono">INFO</span>
               </div>
               <div className="sys-list">
                 {[
-                  ["名称", w.name],
+                  [t("名称"), w.name],
                   ["Slug", w.slug],
-                  ["Issue 前缀", w.issue_prefix || "-"],
-                  ["创建时间", formatDate(w.created_at)],
-                  ["更新时间", relativeTime(w.updated_at)],
-                  ["在线 Runtime", `${w.runtime_online_count} / ${w.runtime_count}`],
+                  [t("Issue 前缀"), w.issue_prefix || "-"],
+                  [t("创建时间"), formatDate(w.created_at)],
+                  [t("更新时间"), relativeTime(w.updated_at)],
+                  [t("在线 Runtime"), `${w.runtime_online_count} / ${w.runtime_count}`],
                 ].map(([k, v]) => (
                   <div key={k} className="sys-row">
                     <span>{k}</span>
@@ -277,18 +279,18 @@ export default function WorkspaceDetailPage() {
             <div className="panel col-6" style={{ overflow: "hidden" }}>
               <div className="panel-head" style={{ margin: 0, padding: "20px 24px 12px" }}>
                 <div>
-                  <div className="panel-title">按模型用量</div>
-                  <div className="panel-sub">近 30 天</div>
+                  <div className="panel-title">{t("按模型用量")}</div>
+                  <div className="panel-sub">{t("近 30 天")}</div>
                 </div>
-                <span className="tag mono">{usage_by_model?.length ?? 0} 模型</span>
+                <span className="tag mono">{t("{count} 模型", { count: usage_by_model?.length ?? 0 })}</span>
               </div>
               <div style={{ padding: "0 12px 12px" }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>模型</TableHead>
+                      <TableHead>{t("模型")}</TableHead>
                       <TableHead className="text-right">Token</TableHead>
-                      <TableHead className="text-right">成本</TableHead>
+                      <TableHead className="text-right">{t("成本")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -301,11 +303,11 @@ export default function WorkspaceDetailPage() {
                         <TableCell className="text-right font-mono font-semibold tabular-nums">{formatTokens(m.total_tokens)}</TableCell>
                         <TableCell className="text-right font-mono tabular-nums">
                           {formatUSD(m.cost_usd)}
-                          {m.unpriced_tokens > 0 && <span className="ml-1.5 text-[9.5px] font-semibold text-warning">未定价</span>}
+                          {m.unpriced_tokens > 0 && <span className="ml-1.5 text-[9.5px] font-semibold text-warning">{t("未定价")}</span>}
                         </TableCell>
                       </TableRow>
                     ))}
-                    {!usage_by_model?.length && <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-ink-muted">暂无数据</TableCell></TableRow>}
+                    {!usage_by_model?.length && <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-ink-muted">{t("暂无数据")}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </div>
@@ -314,8 +316,8 @@ export default function WorkspaceDetailPage() {
             <div className="panel col-6" style={{ overflow: "hidden" }}>
               <div className="panel-head" style={{ margin: 0, padding: "20px 24px 12px" }}>
                 <div>
-                  <div className="panel-title">按 Agent 用量</div>
-                  <div className="panel-sub">近 30 天</div>
+                  <div className="panel-title">{t("按 Agent 用量")}</div>
+                  <div className="panel-sub">{t("近 30 天")}</div>
                 </div>
                 <span className="tag mono">{usage_by_agent?.length ?? 0} AGENTS</span>
               </div>
@@ -325,7 +327,7 @@ export default function WorkspaceDetailPage() {
                     <TableRow>
                       <TableHead>Agent</TableHead>
                       <TableHead className="text-right">Token</TableHead>
-                      <TableHead className="text-right">成本</TableHead>
+                      <TableHead className="text-right">{t("成本")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -341,7 +343,7 @@ export default function WorkspaceDetailPage() {
                         <TableCell className="text-right font-mono tabular-nums">{formatUSD(a.cost_usd)}</TableCell>
                       </TableRow>
                     ))}
-                    {!usage_by_agent?.length && <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-ink-muted">暂无数据</TableCell></TableRow>}
+                    {!usage_by_agent?.length && <TableRow><TableCell colSpan={3} className="py-8 text-center text-xs text-ink-muted">{t("暂无数据")}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </div>
@@ -364,10 +366,10 @@ export default function WorkspaceDetailPage() {
                   <div style={{ marginTop: 3, fontSize: 10.5, color: "var(--ink-muted)" }}>{m.email}</div>
                 </div>
               </div>
-              <div style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-faint)" }}>加入于 {formatDate(m.created_at)}</div>
+              <div style={{ fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-faint)" }}>{t("加入于 {date}", { date: formatDate(m.created_at) })}</div>
             </Link>
           ))}
-          {!members?.length && <div className="py-12 text-center text-xs text-ink-muted">暂无成员</div>}
+          {!members?.length && <div className="py-12 text-center text-xs text-ink-muted">{t("暂无成员")}</div>}
         </div>
       )}
 
@@ -383,7 +385,7 @@ export default function WorkspaceDetailPage() {
                     <StatusBadge status={a.archived_at ? "archived" : a.status} />
                   </div>
                   <div style={{ marginTop: 3, fontSize: 10.5, color: "var(--ink-muted)" }}>
-                    {a.runtime_name ?? "未绑定 Runtime"} · {a.owner_name ?? "-"}
+                    {a.runtime_name ?? t("未绑定 Runtime")} · {a.owner_name ?? "-"}
                   </div>
                 </div>
               </div>
@@ -394,7 +396,7 @@ export default function WorkspaceDetailPage() {
               </div>
             </Link>
           ))}
-          {!agents?.length && <div className="py-12 text-center text-xs text-ink-muted">暂无 Agent</div>}
+          {!agents?.length && <div className="py-12 text-center text-xs text-ink-muted">{t("暂无 Agent")}</div>}
         </div>
       )}
 
@@ -409,17 +411,17 @@ export default function WorkspaceDetailPage() {
                 <span className="tag mono">rev {s.revision}</span>
               </div>
               <div style={{ marginTop: 12, fontSize: 14, fontWeight: 800, letterSpacing: "-.02em" }}>{s.name}</div>
-              <p style={{ marginTop: 5, flex: 1, fontSize: 11, lineHeight: 1.55, color: "var(--ink-muted)" }}>{s.description || "暂无描述"}</p>
+              <p style={{ marginTop: 5, flex: 1, fontSize: 11, lineHeight: 1.55, color: "var(--ink-muted)" }}>{s.description || t("暂无描述")}</p>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 12, paddingTop: 11, borderTop: "1px solid var(--line-soft)", fontSize: 9.5, fontFamily: "var(--mono)", color: "var(--ink-muted)" }}>
                 <span>{s.agent_count} Agent</span>
-                <span>{s.version_count ?? 1} 版本</span>
-                <span>{s.file_count} 文件</span>
+                <span>{t("{count} 版本", { count: s.version_count ?? 1 })}</span>
+                <span>{t("{count} 文件", { count: s.file_count })}</span>
                 <span>{formatBytes(s.total_bytes ?? 0)}</span>
                 <span style={{ marginLeft: "auto", color: "var(--ink-faint)" }}>{relativeTime(s.updated_at)}</span>
               </div>
             </Link>
           ))}
-          {!skills?.length && <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-12 text-center text-xs text-ink-muted">暂无 Skill</div>}
+          {!skills?.length && <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-12 text-center text-xs text-ink-muted">{t("暂无 Skill")}</div>}
         </div>
       )}
 
@@ -431,10 +433,10 @@ export default function WorkspaceDetailPage() {
                 <div style={{ fontSize: 14, fontWeight: 800 }}>{p.title}</div>
                 <StatusBadge status={p.status} />
               </div>
-              <p style={{ marginTop: 6, fontSize: 11, lineHeight: 1.55, color: "var(--ink-muted)" }}>{p.description || "暂无描述"}</p>
+              <p style={{ marginTop: 6, fontSize: 11, lineHeight: 1.55, color: "var(--ink-muted)" }}>{p.description || t("暂无描述")}</p>
               <div style={{ marginTop: 14 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--ink-muted)" }}>
-                  <span>Issue {p.done_issue_count ?? 0}/{p.issue_count ?? 0} 完成</span>
+                  <span>{t("Issue {done}/{total} 完成", { done: p.done_issue_count ?? 0, total: p.issue_count ?? 0 })}</span>
                   <span>{formatPercent(p.completion_rate ?? 0, 0)}</span>
                 </div>
                 <div className="dir-progress">
@@ -442,12 +444,12 @@ export default function WorkspaceDetailPage() {
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, paddingTop: 11, borderTop: "1px solid var(--line-soft)", fontFamily: "var(--mono)", fontSize: 9, color: "var(--ink-faint)" }}>
-                <span>优先级 {p.priority}</span>
-                <span>更新于 {relativeTime(p.updated_at)}</span>
+                <span>{t("优先级 {priority}", { priority: p.priority })}</span>
+                <span>{t("更新于 {time}", { time: relativeTime(p.updated_at) })}</span>
               </div>
             </div>
           ))}
-          {!projects?.length && <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-12 text-center text-xs text-ink-muted">暂无项目</div>}
+          {!projects?.length && <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-12 text-center text-xs text-ink-muted">{t("暂无项目")}</div>}
         </div>
       )}
 
@@ -458,11 +460,11 @@ export default function WorkspaceDetailPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Runtime</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>Provider / 模式</TableHead>
-                  <TableHead>设备</TableHead>
+                  <TableHead>{t("状态")}</TableHead>
+                  <TableHead>{t("Provider / 模式")}</TableHead>
+                  <TableHead>{t("设备")}</TableHead>
                   <TableHead>Owner</TableHead>
-                  <TableHead>最后心跳</TableHead>
+                  <TableHead>{t("最后心跳")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -476,7 +478,7 @@ export default function WorkspaceDetailPage() {
                     <TableCell className="font-mono text-[10px] text-ink-muted">{relativeTime(r.last_seen_at)}</TableCell>
                   </TableRow>
                 ))}
-                {!runtimes?.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-xs text-ink-muted">暂无 Runtime</TableCell></TableRow>}
+                {!runtimes?.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-xs text-ink-muted">{t("暂无 Runtime")}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
@@ -489,12 +491,12 @@ export default function WorkspaceDetailPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>编号</TableHead>
-                  <TableHead>标题</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>优先级</TableHead>
-                  <TableHead>项目</TableHead>
-                  <TableHead>更新时间</TableHead>
+                  <TableHead>{t("编号")}</TableHead>
+                  <TableHead>{t("标题")}</TableHead>
+                  <TableHead>{t("状态")}</TableHead>
+                  <TableHead>{t("优先级")}</TableHead>
+                  <TableHead>{t("项目")}</TableHead>
+                  <TableHead>{t("更新时间")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -508,14 +510,14 @@ export default function WorkspaceDetailPage() {
                     <TableCell className="font-mono text-[10px] text-ink-muted">{relativeTime(i.updated_at)}</TableCell>
                   </TableRow>
                 ))}
-                {!issues?.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-xs text-ink-muted">暂无 Issue</TableCell></TableRow>}
+                {!issues?.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-xs text-ink-muted">{t("暂无 Issue")}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
         </div>
       )}
 
-      <NoteStrip lead="说明" items={["用量统一取 task_usage 任务级账本。"]} />
+      <NoteStrip lead={t("说明")} items={[t("用量统一取 task_usage 任务级账本。")]} />
       <PageFoot left="ATLAS / WORKSPACE" />
     </div>
   );

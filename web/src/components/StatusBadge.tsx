@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/i18n";
 
 type Info = { label: string; bg: string; text: string; border: string; dot: string };
 const positive: Info = { label: "", bg: "var(--positive-bg)", text: "var(--positive)", border: "var(--line)", dot: "var(--status-online)" };
@@ -35,13 +36,15 @@ const statusMap: Record<string, Info & { label: string; pulse?: boolean }> = {
 };
 
 export function StatusBadge({ status, label, subtle }: { status: string | null | undefined; label?: string; subtle?: boolean }) {
+  const { t } = useI18n();
   const key = status ?? "unknown";
   const info = statusMap[key] ?? { ...muted, label: key };
+  const resolvedLabel = t(label ?? info.label);
   if (subtle) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
         <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: info.dot }} />
-        {label ?? info.label}
+        {resolvedLabel}
       </span>
     );
   }
@@ -51,13 +54,14 @@ export function StatusBadge({ status, label, subtle }: { status: string | null |
       style={{ background: info.bg, color: info.text, borderColor: info.border }}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${info.pulse ? "animate-pulse" : ""}`} style={{ background: info.dot }} />
-      {label ?? info.label}
+      {resolvedLabel}
     </span>
   );
 }
 
 export function ClientTypeBadge({ type }: { type: string | null | undefined }) {
-  if (type === "desktop") return <Badge variant="violet">桌面端</Badge>;
+  const { t } = useI18n();
+  if (type === "desktop") return <Badge variant="violet">{t("桌面端")}</Badge>;
   if (type === "web") return <Badge variant="info">Web</Badge>;
   return <Badge variant="outline">{type ?? "-"}</Badge>;
 }

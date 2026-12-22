@@ -24,9 +24,11 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { canDeleteAgent, useAuth } from "@/auth";
+import { useI18n } from "@/i18n";
 
 export default function AgentsPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
@@ -50,11 +52,11 @@ export default function AgentsPage() {
     setDeleting(true);
     try {
       await apiDelete(`/api/agents/${deleteTarget.id}`);
-      toast.success(`已删除已归档 Agent「${deleteTarget.name}」`);
+      toast.success(t("已删除已归档 Agent「{name}」", { name: deleteTarget.name }));
       setDeleteTarget(null);
       reload();
     } catch (err: any) {
-      toast.error(err?.message ?? "删除 Agent 失败");
+      toast.error(err?.message ?? t("删除 Agent 失败"));
     } finally {
       setDeleting(false);
     }
@@ -65,9 +67,9 @@ export default function AgentsPage() {
       <PageHeader
         index="06"
         eyebrow="AGENTS"
-        suffix={`${items.length} 个 Agent`}
+        suffix={t("{count} 个 Agent", { count: formatNumber(items.length) })}
         title="Agent"
-        description="用户 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。"
+        description={t("用户 Agent 的运行状态、Runtime 绑定、技能与近 30 天用量表现。")}
         actions={
           <RefreshButton loading={loading} error={error} onRefresh={reload} />
         }
@@ -76,18 +78,18 @@ export default function AgentsPage() {
       <div className="filterbar">
         <span className="filter-label">
           <span className="tick" />
-          筛选
+          {t("筛选")}
         </span>
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
-          <Input className="h-8 pl-8" aria-label="搜索 Agent" placeholder="搜索名称 / 描述" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input className="h-8 pl-8" aria-label={t("搜索 Agent")} placeholder={t("搜索名称 / 描述")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={workspaceId || SELECT_ALL} onValueChange={(v) => setWorkspaceId(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[128px] rounded-[8px] text-[11.5px]">
-            <SelectValue placeholder="全部工作区" />
+            <SelectValue placeholder={t("全部工作区")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SELECT_ALL}>全部工作区</SelectItem>
+            <SelectItem value={SELECT_ALL}>{t("全部工作区")}</SelectItem>
             {ws.data?.items?.map((w: any) => (
               <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
             ))}
@@ -95,31 +97,31 @@ export default function AgentsPage() {
         </Select>
         <Select value={status || SELECT_ALL} onValueChange={(v) => setStatus(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[108px] rounded-[8px] text-[11.5px]">
-            <SelectValue placeholder="全部状态" />
+            <SelectValue placeholder={t("全部状态")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SELECT_ALL}>全部状态</SelectItem>
-            <SelectItem value="idle">空闲</SelectItem>
-            <SelectItem value="working">工作中</SelectItem>
+            <SelectItem value={SELECT_ALL}>{t("全部状态")}</SelectItem>
+            <SelectItem value="idle">{t("空闲")}</SelectItem>
+            <SelectItem value="working">{t("工作中")}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={archived || SELECT_ALL} onValueChange={(v) => setArchived(v === SELECT_ALL ? "" : v)}>
           <SelectTrigger className="h-8 w-[100px] rounded-[8px] text-[11.5px]">
-            <SelectValue placeholder="活跃" />
+            <SelectValue placeholder={t("活跃")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="0">活跃</SelectItem>
-            <SelectItem value="1">已归档</SelectItem>
-            <SelectItem value={SELECT_ALL}>全部</SelectItem>
+            <SelectItem value="0">{t("活跃")}</SelectItem>
+            <SelectItem value="1">{t("已归档")}</SelectItem>
+            <SelectItem value={SELECT_ALL}>{t("全部")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <Ribbon>
-        <RibbonCell label="当前 AGENT" tone="cobalt" value={formatNumber(items.length)} sub="按当前筛选条件统计" />
-        <RibbonCell label="工作中" tone="teal" value={formatNumber(working)} sub="正在执行任务" />
-        <RibbonCell label="RUNTIME 在线" tone="violet" value={formatNumber(online)} sub="绑定节点当前在线" />
-        <RibbonCell label="有用量" tone="amber" value={formatNumber(withUsage)} sub="近 30 天产生 Token 用量" />
+        <RibbonCell label={t("当前 AGENT")} tone="cobalt" value={formatNumber(items.length)} sub={t("按当前筛选条件统计")} />
+        <RibbonCell label={t("工作中")} tone="teal" value={formatNumber(working)} sub={t("正在执行任务")} />
+        <RibbonCell label={t("RUNTIME 在线")} tone="violet" value={formatNumber(online)} sub={t("绑定节点当前在线")} />
+        <RibbonCell label={t("有用量")} tone="amber" value={formatNumber(withUsage)} sub={t("近 30 天产生 Token 用量")} />
       </Ribbon>
 
       {loading && !data ? (
@@ -130,11 +132,11 @@ export default function AgentsPage() {
         <section className="panel agents-panel" style={{ marginTop: 20 }}>
           <div className="dir-head">
             <span>Agent</span>
-            <span>Runtime · 模型</span>
-            <span>30 天任务</span>
-            <span>30 天 TOKEN</span>
-            <span>成本</span>
-            <span>最近</span>
+            <span>{t("Runtime · 模型")}</span>
+            <span>{t("30 天任务")}</span>
+            <span>{t("30 天 TOKEN")}</span>
+            <span>{t("成本")}</span>
+            <span>{t("最近")}</span>
             <span />
           </div>
           {items.map((a: any) => (
@@ -160,31 +162,31 @@ export default function AgentsPage() {
                 </div>
               </div>
               <div className="dir-metric">
-                <div className="k">Runtime · 模型</div>
-                <div className="v" style={{ fontFamily: "var(--sans)", fontSize: 11.5, fontWeight: 700 }}>{a.runtime_name ?? "未绑定"}</div>
+                <div className="k">{t("Runtime · 模型")}</div>
+                <div className="v" style={{ fontFamily: "var(--sans)", fontSize: 11.5, fontWeight: 700 }}>{a.runtime_name ?? t("未绑定")}</div>
                 <div className="s truncate" style={{ fontFamily: "var(--mono)", maxWidth: 160 }} title={a.model ?? ""}>{a.model ?? "—"}</div>
               </div>
               <div className="dir-metric">
-                <div className="k">30 天任务</div>
+                <div className="k">{t("30 天任务")}</div>
                 <div className="v">{formatNumber(a.tasks_30d)}</div>
                 <div className="s" style={{ color: "var(--positive)", fontWeight: 600 }}>
                   {a.completed_30d + a.failed_30d + a.cancelled_30d > 0 ? formatPercent(a.success_rate, 1) : "-"}
                 </div>
               </div>
               <div className="dir-metric">
-                <div className="k">Token 用量</div>
+                <div className="k">{t("Token 用量")}</div>
                 <div className="v">{formatTokens(a.tokens_30d)}</div>
-                <div className="s">{a.assigned_issue_count ?? 0} Issues · {a.skill_count} Skills</div>
+                <div className="s">{t("{issues} Issues · {skills} Skills", { issues: a.assigned_issue_count ?? 0, skills: a.skill_count })}</div>
               </div>
               <div className="dir-metric">
-                <div className="k">成本</div>
+                <div className="k">{t("成本")}</div>
                 <div className="v">{formatUSD(a.cost_usd_30d)}</div>
-                <div className="s">{a.unpriced_tokens_30d > 0 ? "含未定价" : "已定价"}</div>
+                <div className="s">{a.unpriced_tokens_30d > 0 ? t("含未定价") : t("已定价")}</div>
               </div>
               <div className="dir-metric">
-                <div className="k">最近</div>
-                <div className="v" style={{ fontFamily: "var(--sans)", fontSize: 11, fontWeight: 650 }}>{a.last_task_at ? relativeTime(a.last_task_at) : "暂无"}</div>
-                <div className="s">更新 {relativeTime(a.updated_at)}</div>
+                <div className="k">{t("最近")}</div>
+                <div className="v" style={{ fontFamily: "var(--sans)", fontSize: 11, fontWeight: 650 }}>{a.last_task_at ? relativeTime(a.last_task_at) : t("暂无")}</div>
+                <div className="s">{t("更新 {time}", { time: relativeTime(a.updated_at) })}</div>
               </div>
               <div className="flex items-center justify-end gap-1">
                 {a.archived_at && canDelete && (
@@ -192,21 +194,21 @@ export default function AgentsPage() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    aria-label={`删除已归档 Agent ${a.name}`}
-                    title="删除已归档 Agent"
+                    aria-label={t("删除已归档 Agent {name}", { name: a.name })}
+                    title={t("删除已归档 Agent")}
                     className="h-7 gap-1 px-2 text-[11px] font-semibold text-danger hover:bg-danger-50 hover:text-danger"
                     onClick={(e) => {
                       e.stopPropagation();
                       setDeleteTarget(a);
                     }}
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> 删除
+                    <Trash2 className="h-3.5 w-3.5" /> {t("删除")}
                   </Button>
                 )}
                 <button
                   type="button"
                   className="dir-arrow"
-                  aria-label={`查看 ${a.name}`}
+                  aria-label={t("查看 {name}", { name: a.name })}
                   onClick={(e) => {
                     e.stopPropagation();
                     navigate(`/agents/${a.id}`);
@@ -218,24 +220,24 @@ export default function AgentsPage() {
             </div>
           ))}
           {!items.length && (
-            <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的 Agent</div>
+            <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("没有匹配的 Agent")}</div>
           )}
         </section>
       )}
 
-      <NoteStrip lead="说明" items={["用量按任务级账本聚合。", "仅已归档的 Agent 支持删除，删除前需二次确认，且需要「删除已归档 Agent」操作权限。"]} />
+      <NoteStrip lead={t("说明")} items={[t("用量按任务级账本聚合。"), t("仅已归档的 Agent 支持删除，删除前需二次确认，且需要「删除已归档 Agent」操作权限。")]} />
       <PageFoot left="ATLAS / DIRECTORY · AGENT" />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && !deleting && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除已归档 Agent「{deleteTarget?.name}」？</AlertDialogTitle>
+            <AlertDialogTitle>{t("确认删除已归档 Agent「{name}」？", { name: deleteTarget?.name ?? "" })}</AlertDialogTitle>
             <AlertDialogDescription>
-              删除后该 Agent 会从 Multica 数据库永久移除，其绑定的 Skill、会话、任务队列等关联数据会一并级联删除，且无法恢复。
+              {t("删除后该 Agent 会从 Multica 数据库永久移除，其绑定的 Skill、会话、任务队列等关联数据会一并级联删除，且无法恢复。")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>取消</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t("取消")}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               disabled={deleting}
@@ -244,7 +246,7 @@ export default function AgentsPage() {
                 void confirmDelete();
               }}
             >
-              {deleting ? "删除中..." : "确认删除"}
+              {deleting ? t("删除中...") : t("确认删除")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

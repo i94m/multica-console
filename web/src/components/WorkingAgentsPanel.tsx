@@ -3,21 +3,24 @@ import { ArrowRight, Bot, Clock3 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { formatNumber, relativeTime } from "@/lib/format";
+import { useI18n } from "@/i18n";
 
-function formatElapsed(seconds?: number | null) {
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+
+function formatElapsed(seconds: number | null | undefined, t: Translate) {
   if (seconds === null || seconds === undefined || seconds < 0) return "-";
-  if (seconds < 60) return `${Math.round(seconds)} 秒`;
+  if (seconds < 60) return t("{seconds} 秒", { seconds: Math.round(seconds) });
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} 分 ${Math.floor(seconds % 60)} 秒`;
+  if (minutes < 60) return t("{minutes} 分 {seconds} 秒", { minutes, seconds: Math.floor(seconds % 60) });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时 ${minutes % 60} 分`;
-  return `${Math.floor(hours / 24)} 天 ${hours % 24} 小时`;
+  if (hours < 24) return t("{hours} 小时 {minutes} 分", { hours, minutes: minutes % 60 });
+  return t("{days} 天 {hours} 小时", { days: Math.floor(hours / 24), hours: hours % 24 });
 }
 
-function runtimeStatusLabel(status?: string | null) {
-  if (status === "online") return "在线";
-  if (status === "offline") return "离线";
-  return status || "未知";
+function runtimeStatusLabel(status: string | null | undefined, t: Translate) {
+  if (status === "online") return t("在线");
+  if (status === "offline") return t("离线");
+  return status || t("未知");
 }
 
 export interface WorkingAgent {
@@ -49,6 +52,7 @@ export function WorkingAgentsPanel({
   total: number;
   canViewAgent: boolean;
 }) {
+  const { t } = useI18n();
   const hasWorking = total > 0 && agents.length > 0;
   return (
     <section className="panel panel-pad working-panel">
@@ -56,15 +60,15 @@ export function WorkingAgentsPanel({
         <div>
           <div className="working-title-row">
             <span className={`working-pulse ${hasWorking ? "live" : ""}`} aria-hidden="true" />
-            <h2 className="panel-title">正在工作的 Agent</h2>
+            <h2 className="panel-title">{t("正在工作的 Agent")}</h2>
             <span className={`working-count ${hasWorking ? "live" : ""}`}>{formatNumber(total)} WORKING</span>
           </div>
-          <div className="panel-sub">实时展示正在执行任务的 Agent、当前任务与运行节点</div>
+          <div className="panel-sub">{t("实时展示正在执行任务的 Agent、当前任务与运行节点")}</div>
         </div>
         {canViewAgent && (
           <Button asChild variant="ghost" size="sm">
             <Link to="/agents">
-              查看全部 <ArrowRight className="h-3 w-3" />
+              {t("查看全部")} <ArrowRight className="h-3 w-3" />
             </Link>
           </Button>
         )}
@@ -73,16 +77,16 @@ export function WorkingAgentsPanel({
       {hasWorking ? (
         <div className="working-list">
           <div className="working-row working-row-head">
-            <span>Agent · 工作区</span>
-            <span>Runtime · 模型</span>
-            <span>当前任务</span>
-            <span>已运行</span>
+            <span>{t("Agent · 工作区")}</span>
+            <span>{t("Runtime · 模型")}</span>
+            <span>{t("当前任务")}</span>
+            <span>{t("已运行")}</span>
             <span />
           </div>
           {agents.map((a) => {
             const taskText = a.issue_id && a.issue_title
               ? a.issue_title
-              : a.trigger_summary || (a.task_id ? `任务 ${a.task_id.slice(0, 8)}` : "");
+              : a.trigger_summary || (a.task_id ? t("任务 {id}", { id: a.task_id.slice(0, 8) }) : "");
             const content = (
               <>
                 <div className="working-agent">
@@ -97,15 +101,15 @@ export function WorkingAgentsPanel({
                 </div>
                 <div className="working-runtime">
                   <div className="working-runtime-name">
-                    <span title={a.runtime_name || undefined}>{a.runtime_name || "未绑定 Runtime"}</span>
+                    <span title={a.runtime_name || undefined}>{a.runtime_name || t("未绑定 Runtime")}</span>
                     <span className={`working-runtime-state ${a.runtime_status === "online" ? "online" : ""}`}>
-                      <i /> {runtimeStatusLabel(a.runtime_status)}
+                      <i /> {runtimeStatusLabel(a.runtime_status, t)}
                     </span>
                   </div>
                   {a.model ? (
                     <span className="tag mono working-model" title={a.model}>{a.model}</span>
                   ) : (
-                    <span className="working-model-empty">未指定模型</span>
+                    <span className="working-model-empty">{t("未指定模型")}</span>
                   )}
                 </div>
                 <div className="working-task">
@@ -123,19 +127,19 @@ export function WorkingAgentsPanel({
                       </div>
                       <div className="working-task-sub">
                         <span className="working-task-dot" />
-                        任务运行中{a.started_at ? ` · 开始于 ${relativeTime(a.started_at)}` : ""}
+                        {t("任务运行中")}{a.started_at ? ` · ${t("开始于 {time}", { time: relativeTime(a.started_at) })}` : ""}
                       </div>
                     </>
                   ) : (
-                    <span className="working-task-empty">暂无进行中的任务</span>
+                    <span className="working-task-empty">{t("暂无进行中的任务")}</span>
                   )}
                 </div>
                 <div className="working-elapsed">
                   <div className="working-elapsed-val">
                     <Clock3 aria-hidden="true" />
-                    {a.task_id ? formatElapsed(a.running_seconds) : "-"}
+                    {a.task_id ? formatElapsed(a.running_seconds, t) : "-"}
                   </div>
-                  <div className="working-elapsed-sub">{a.task_id ? "持续运行中" : "等待新任务"}</div>
+                  <div className="working-elapsed-sub">{a.task_id ? t("持续运行中") : t("等待新任务")}</div>
                 </div>
                 <div className="working-arrow">
                   {canViewAgent && (
@@ -162,12 +166,12 @@ export function WorkingAgentsPanel({
           <div className="working-empty-icon">
             <Bot />
           </div>
-          <div className="working-empty-title">当前没有正在工作的 Agent</div>
-          <div className="working-empty-sub">当 Agent 开始执行任务后，会实时出现在这里</div>
+          <div className="working-empty-title">{t("当前没有正在工作的 Agent")}</div>
+          <div className="working-empty-sub">{t("当 Agent 开始执行任务后，会实时出现在这里")}</div>
         </div>
       )}
       {total > agents.length && hasWorking && (
-        <div className="working-more">仅展示前 {agents.length} 个，共 {formatNumber(total)} 个正在工作的 Agent</div>
+        <div className="working-more">{t("仅展示前 {shown} 个，共 {total} 个正在工作的 Agent", { shown: agents.length, total: formatNumber(total) })}</div>
       )}
     </section>
   );

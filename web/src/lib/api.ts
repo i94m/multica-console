@@ -1,3 +1,5 @@
+import { translate } from "@/i18n";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -19,13 +21,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (res.status === 401 && !path.startsWith("/api/auth/")) {
     window.dispatchEvent(new Event("mc:unauthorized"));
-    throw new ApiError(401, "登录已过期，请重新登录");
+    throw new ApiError(401, translate("登录已过期，请重新登录"));
   }
   if (!res.ok) {
-    let message = `请求失败 (${res.status})`;
+    let message = translate("请求失败 ({status})", { status: res.status });
     try {
       const data = await res.json();
-      if (data?.error) message = data.error;
+      if (data?.error) message = translate(data.error);
     } catch {
       // ignore
     }

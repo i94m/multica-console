@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import ThemeMenu from "@/components/ThemeMenu";
+import LanguageMenu from "@/components/LanguageMenu";
+import { useI18n } from "@/i18n";
 
 function smoothPath(pts: [number, number][]) {
   if (pts.length < 2) return "";
@@ -42,6 +44,7 @@ const LOGIN_CHART = (() => {
 })();
 
 export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
+  const { t, lang } = useI18n();
   const form = useForm({ defaultValues: { username: "", password: "" } });
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -52,7 +55,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
       const user = await apiPost<AdminUser>("/api/auth/login", { username, password });
       onLogin(user);
     } catch (err: any) {
-      toast.error(err?.message ?? "登录失败");
+      toast.error(err?.message ?? t("登录失败"));
     } finally {
       setBusy(false);
     }
@@ -78,11 +81,11 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               MULTICA CONSOLE
             </div>
             <h1>
-              看清每一次 <em>Token 流动</em>
+              {t("看清每一次")} <em>{t("Token 流动")}</em>
               <br />
-              与 Agent 运行
+              {t("与 Agent 运行")}
             </h1>
-            <p>跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。</p>
+            <p>{t("跨工作区汇总用量、任务、成员、Agent、Skill 与运行时状态。")}</p>
           </div>
 
           <div className="preview" aria-hidden="true">
@@ -97,25 +100,25 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                     <i />
                   </div>
                   <span className="kicker" style={{ fontSize: 8.5 }}>
-                    INSTANCE / 近 30 天
+                    INSTANCE / {t("近 30 天")}
                   </span>
                   <span className="pill positive" style={{ height: 20, fontSize: 9.5, padding: "0 8px" }}>
                     <span className="dot" />
-                    运行正常
+                    {t("运行正常")}
                   </span>
                 </div>
                 <div className="preview-body">
                   <div className="kicker">
                     <span className="tick lime" />
-                    TOKEN 流量
+                    {t("TOKEN 流量")}
                   </div>
                   <div className="preview-big">
-                    <span className="n">177.27</span>
-                    <span className="u">亿</span>
+                    <span className="n">{lang === "cn" ? "177.27" : "17.73"}</span>
+                    <span className="u">{t("亿")}</span>
                     <span className="meta">
-                      输入 2.24 亿 · 输出 2708.2 万
+                      {t("输入 2.24 亿 · 输出 2708.2 万")}
                       <br />
-                      缓存读取 174.76 亿
+                      {t("缓存读取 174.76 亿")}
                     </span>
                   </div>
                   <div className="preview-chart">
@@ -144,17 +147,17 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                   </div>
                   <div className="preview-grid">
                     <div className="preview-cell">
-                      <div className="k">RUNTIME 在线</div>
+                      <div className="k">{t("RUNTIME 在线")}</div>
                       <div className="v">
                         18<small> / 41</small>
                       </div>
                     </div>
                     <div className="preview-cell">
-                      <div className="k">活跃 AGENT</div>
+                      <div className="k">{t("活跃 AGENT")}</div>
                       <div className="v">35</div>
                     </div>
                     <div className="preview-cell">
-                      <div className="k">工作区</div>
+                      <div className="k">{t("工作区")}</div>
                       <div className="v">2</div>
                     </div>
                   </div>
@@ -163,8 +166,8 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
             </div>
             <div className="preview-chip">
               <i />
-              <span>实时聚合</span>
-              <b>30 天数据</b>
+              <span>{t("实时聚合")}</span>
+              <b>{t("30 天数据")}</b>
             </div>
           </div>
         </div>
@@ -188,25 +191,28 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
           <div className="login-card-head">
             <div className="eyebrow">
               <span className="idx">SIGN IN</span>
-              <span className="sep">/</span> 管理员登录
+              <span className="sep">/</span> {t("管理员登录")}
             </div>
-            <ThemeMenu />
+            <div className="flex items-center gap-1">
+              <LanguageMenu />
+              <ThemeMenu />
+            </div>
           </div>
-          <h2>欢迎回来</h2>
-          <p className="sub">使用独立管理员账号登录 Multica 控制台，与 Multica 用户登录分离。</p>
+          <h2>{t("欢迎回来")}</h2>
+          <p className="sub">{t("使用独立管理员账号登录 Multica 控制台，与 Multica 用户登录分离。")}</p>
 
           <Form {...form}>
           <form className="login-form" onSubmit={form.handleSubmit(submit)}>
-            <FormField control={form.control} name="username" rules={{ required: "请输入用户名" }} render={({ field }) => (
+            <FormField control={form.control} name="username" rules={{ required: t("请输入用户名") }} render={({ field }) => (
             <FormItem>
-              <FormLabel>用户名</FormLabel>
+              <FormLabel>{t("用户名")}</FormLabel>
               <div className="inp-wrap">
                 <User className="lead" strokeWidth={2} />
                 <FormControl><Input
                   {...field}
                   className="h-11 pl-10 pr-10"
                   type="text"
-                  placeholder="请输入用户名"
+                  placeholder={t("请输入用户名")}
                   autoComplete="username"
                   autoFocus
                   required
@@ -215,16 +221,16 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
               <FormMessage />
             </FormItem>
             )} />
-            <FormField control={form.control} name="password" rules={{ required: "请输入密码" }} render={({ field }) => (
+            <FormField control={form.control} name="password" rules={{ required: t("请输入密码") }} render={({ field }) => (
             <FormItem>
-              <FormLabel>密码</FormLabel>
+              <FormLabel>{t("密码")}</FormLabel>
               <div className="inp-wrap">
                 <Lock className="lead" strokeWidth={2} />
                 <FormControl><Input
                   {...field}
                   className="h-11 pl-10 pr-10"
                   type={showPwd ? "text" : "password"}
-                  placeholder="请输入管理员密码"
+                  placeholder={t("请输入管理员密码")}
                   autoComplete="current-password"
                   required
                 /></FormControl>
@@ -234,7 +240,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
                   size="icon-sm"
                   className="eye"
                   onClick={() => setShowPwd((v) => !v)}
-                  aria-label={showPwd ? "隐藏密码" : "显示密码"}
+                  aria-label={showPwd ? t("隐藏密码") : t("显示密码")}
                 >
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
@@ -244,17 +250,17 @@ export default function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => v
             )} />
 
             <Button className="login-submit" type="submit" disabled={busy}>
-              {busy ? "登录中..." : "进入控制台"}
+              {busy ? t("登录中...") : t("进入控制台")}
               {!busy && <ArrowRight strokeWidth={2.2} />}
             </Button>
           </form>
           </Form>
 
           <div className="login-rule">
-            <div className="help">忘记密码或登录遇到问题？请联系系统管理员</div>
+            <div className="help">{t("忘记密码或登录遇到问题？请联系系统管理员")}</div>
             <div className="secure">
               <ShieldCheck strokeWidth={2.2} />
-              <span>会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。</span>
+              <span>{t("会话 Cookie 仅通过 HTTPS 发送；登录失败过多会被暂时限流。")}</span>
             </div>
           </div>
         </div>
