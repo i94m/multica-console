@@ -65,6 +65,7 @@ function PermissionChips({ account }: { account: Account }) {
   if (!account.permissions.length) {
     return <span className="text-[11px] text-ink-faint">未分配页面权限</span>;
   }
+
   return (
     <div className="flex flex-wrap gap-1">
       {account.permissions.map((p) => (
@@ -244,7 +245,7 @@ function AccountDialog({
             {selfEdit && <div className="text-[11px] text-ink-muted">不能修改当前登录账号的角色。</div>}
           </div>
           <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-ink-soft">页面权限</div>
+            <div className="text-xs font-semibold text-ink-soft">页面与操作权限</div>
             <PermissionPicker defs={defs} value={permissions} onChange={setPermissions} disabled={role === "super_admin"} />
           </div>
         </div>
@@ -345,6 +346,7 @@ export default function AccountsPage() {
       { key: "agents", label: "Agent" },
       { key: "skills", label: "Skill" },
       { key: "runtimes", label: "运行时" },
+      { key: "agent_delete", label: "删除已归档 Agent" },
     ];
   }, [data]);
 

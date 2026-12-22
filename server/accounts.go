@@ -68,7 +68,7 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":                 items,
-		"available_permissions": pagePermissions,
+		"available_permissions": assignablePermissions(),
 	})
 }
 

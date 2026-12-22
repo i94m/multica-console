@@ -1,32 +1,64 @@
 import { useState } from "react";
 import { RefreshButton } from "@/components/RefreshButton";
-import { Link } from "react-router-dom";
-import { ArrowRight, RefreshCw, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, RefreshCw, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { useFetch } from "@/lib/useFetch";
-import { buildQuery } from "@/lib/api";
+import { apiDelete, buildQuery } from "@/lib/api";
 import { formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { canDeleteAgent, useAuth } from "@/auth";
 
 export default function AgentsPage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const [archived, setArchived] = useState("0");
   const [status, setStatus] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const ws = useFetch<any>("/api/workspaces");
   const query = buildQuery({ search, workspace_id: workspaceId, archived, status });
   const { data, loading, error, reload } = useFetch<any>(`/api/agents${query}`);
 
+  const canDelete = canDeleteAgent(user);
   const items = data?.items ?? [];
   const working = items.filter((a: any) => a.status === "working").length;
   const online = items.filter((a: any) => a.runtime_status === "online").length;
   const withUsage = items.filter((a: any) => a.tokens_30d > 0).length;
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiDelete(`/api/agents/${deleteTarget.id}`);
+      toast.success(`已删除已归档 Agent「${deleteTarget.name}」`);
+      setDeleteTarget(null);
+      reload();
+    } catch (err: any) {
+      toast.error(err?.message ?? "删除 Agent 失败");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div>
@@ -95,7 +127,7 @@ export default function AgentsPage() {
       ) : error && !data ? (
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
-        <section className="panel" style={{ marginTop: 20 }}>
+        <section className="panel agents-panel" style={{ marginTop: 20 }}>
           <div className="dir-head">
             <span>Agent</span>
             <span>Runtime · 模型</span>
@@ -106,7 +138,12 @@ export default function AgentsPage() {
             <span />
           </div>
           {items.map((a: any) => (
-            <Link key={a.id} to={`/agents/${a.id}`} className="dir-row">
+            <div
+              key={a.id}
+              className="dir-row"
+              style={{ cursor: "pointer" }}
+              onClick={() => navigate(`/agents/${a.id}`)}
+            >
               <div className="dir-id">
                 <Avatar name={a.name} size="lg" status={a.archived_at ? "offline" : a.status === "working" ? "working" : "idle"} />
                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -149,10 +186,36 @@ export default function AgentsPage() {
                 <div className="v" style={{ fontFamily: "var(--sans)", fontSize: 11, fontWeight: 650 }}>{a.last_task_at ? relativeTime(a.last_task_at) : "暂无"}</div>
                 <div className="s">更新 {relativeTime(a.updated_at)}</div>
               </div>
-              <div className="dir-arrow">
-                <ArrowRight />
+              <div className="flex items-center justify-end gap-1">
+                {a.archived_at && canDelete && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`删除已归档 Agent ${a.name}`}
+                    title="删除已归档 Agent"
+                    className="h-7 gap-1 px-2 text-[11px] font-semibold text-danger hover:bg-danger-50 hover:text-danger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteTarget(a);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> 删除
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  className="dir-arrow"
+                  aria-label={`查看 ${a.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/agents/${a.id}`);
+                  }}
+                >
+                  <ArrowRight />
+                </button>
               </div>
-            </Link>
+            </div>
           ))}
           {!items.length && (
             <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">没有匹配的 Agent</div>
@@ -160,8 +223,32 @@ export default function AgentsPage() {
         </section>
       )}
 
-      <NoteStrip lead="说明" items={["用量按任务级账本聚合。"]} />
+      <NoteStrip lead="说明" items={["用量按任务级账本聚合。", "仅已归档的 Agent 支持删除，删除前需二次确认，且需要「删除已归档 Agent」操作权限。"]} />
       <PageFoot left="ATLAS / DIRECTORY · AGENT" />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && !deleting && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除已归档 Agent「{deleteTarget?.name}」？</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后该 Agent 会从 Multica 数据库永久移除，其绑定的 Skill、会话、任务队列等关联数据会一并级联删除，且无法恢复。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {deleting ? "删除中..." : "确认删除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

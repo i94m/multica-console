@@ -25,6 +25,7 @@ var webFS embed.FS
 type Server struct {
 	appDB        *pgxpool.Pool
 	roDB         *pgxpool.Pool
+	writeDB      *pgxpool.Pool
 	cookieSecure bool
 	cookiePath   string
 	version      string
@@ -51,6 +52,21 @@ func main() {
 	}
 	defer roDB.Close()
 
+	// Optional writable connection to the Multica database, used for
+	// destructive operations such as deleting archived agents. When unset,
+	// those operations are disabled and return 503.
+	var writeDB *pgxpool.Pool
+	if writeURL := strings.TrimSpace(os.Getenv("WRITE_DATABASE_URL")); writeURL != "" {
+		writeDB, err = pgxpool.New(ctx, writeURL)
+		if err != nil {
+			slog.Error("connect write db", "error", err)
+			os.Exit(1)
+		}
+		defer writeDB.Close()
+	} else {
+		slog.Warn("WRITE_DATABASE_URL not set; write operations (agent delete) are disabled")
+	}
+
 	appDBConfig, _ := pgxpool.ParseConfig(appURL)
 	appDBConfig.MaxConns = 5
 	roDBConfig, _ := pgxpool.ParseConfig(roURL)
@@ -62,6 +78,12 @@ func main() {
 	if err := roDB.Ping(ctx); err != nil {
 		slog.Error("ping readonly db", "error", err)
 		os.Exit(1)
+	}
+	if writeDB != nil {
+		if err := writeDB.Ping(ctx); err != nil {
+			slog.Error("ping write db", "error", err)
+			os.Exit(1)
+		}
 	}
 
 	if err := migrate(ctx, appDB); err != nil {
@@ -76,6 +98,7 @@ func main() {
 	s := &Server{
 		appDB:        appDB,
 		roDB:         roDB,
+		writeDB:      writeDB,
 		cookieSecure: os.Getenv("COOKIE_SECURE") != "false",
 		cookiePath:   envOr("COOKIE_PATH", "/"),
 		version:      envOr("MULTICA_VERSION", "v0.17.0"),
@@ -98,6 +121,7 @@ func main() {
 	mux.HandleFunc("GET /api/users/{id}", s.withPerm("users", s.handleUserDetail))
 	mux.HandleFunc("GET /api/agents", s.withPerm("agents", s.handleAgents))
 	mux.HandleFunc("GET /api/agents/{id}", s.withPerm("agents", s.handleAgentDetail))
+	mux.HandleFunc("DELETE /api/agents/{id}", s.withPerms("agents", permAgentDelete)(s.handleDeleteAgent))
 	mux.HandleFunc("GET /api/skills", s.withPerm("skills", s.handleSkills))
 	mux.HandleFunc("GET /api/skills/{id}", s.withPerm("skills", s.handleSkillDetail))
 	mux.HandleFunc("GET /api/runtimes", s.withPerm("runtimes", s.handleRuntimes))

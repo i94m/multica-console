@@ -36,13 +36,17 @@ docker-compose.build.yml  本地源码构建覆盖文件（可选）
 CREATE ROLE console_ro LOGIN PASSWORD '<readonly-password>';
 CREATE ROLE console_app LOGIN PASSWORD '<app-password>';
 CREATE DATABASE multica_console OWNER console_app;
+-- 可选：仅当需要「删除已归档 Agent」功能时创建
+CREATE ROLE console_rw LOGIN PASSWORD '<write-password>';
+GRANT USAGE ON SCHEMA public TO console_rw;
+GRANT SELECT, DELETE ON TABLE public.agent TO console_rw;
 ```
 
 ```bash
 docker exec -i multica-postgres-1 psql -U multica -d multica -v ON_ERROR_STOP=1 < deploy/views.sql
 ```
 
-`console_ro` 只被授予 `console_ro` schema 的 USAGE 与视图 SELECT，不能访问 `public` 下的业务表。
+`console_ro` 只被授予 `console_ro` schema 的 USAGE 与视图 SELECT，不能访问 `public` 下的业务表。`console_rw` 仅用于删除已归档 Agent，只授予 `public.agent` 的 SELECT、DELETE 权限；不配置 `WRITE_DATABASE_URL` 时删除功能自动禁用。
 
 ## 环境变量
 
@@ -50,6 +54,7 @@ docker exec -i multica-postgres-1 psql -U multica -d multica -v ON_ERROR_STOP=1 
 | --- | --- |
 | `APP_DATABASE_URL` | 控制台自身数据库连接串（`console_app` → `multica_console`） |
 | `READONLY_DATABASE_URL` | Multica 只读连接串（`console_ro` → `multica`） |
+| `WRITE_DATABASE_URL` | 可选：Multica 可写连接串（`console_rw` → `multica`，仅用于删除已归档 Agent；不配置则禁用删除） |
 | `INITIAL_ADMIN_USER` | 首次启动创建的管理员用户名，默认 `admin` |
 | `INITIAL_ADMIN_PASSWORD` | 首次启动创建的管理员密码（至少 8 位） |
 | `COOKIE_SECURE` | 是否仅 HTTPS 发送会话 Cookie，默认 `true` |

@@ -87,6 +87,10 @@ docker exec -i "$PG_CONTAINER" psql -U "$PG_USER" -d postgres <<'SQL'
 CREATE ROLE console_ro LOGIN PASSWORD 'REPLACE_RO_PASSWORD';
 CREATE ROLE console_app LOGIN PASSWORD 'REPLACE_APP_PASSWORD';
 CREATE DATABASE multica_console OWNER console_app;
+-- 可选：仅当需要「删除已归档 Agent」功能时创建
+CREATE ROLE console_rw LOGIN PASSWORD 'REPLACE_RW_PASSWORD';
+GRANT USAGE ON SCHEMA public TO console_rw;
+GRANT SELECT, DELETE ON TABLE public.agent TO console_rw;
 SQL
 ```
 
@@ -102,6 +106,7 @@ ALTER ROLE console_app WITH LOGIN PASSWORD 'REPLACE_APP_PASSWORD';
 
 - `console_ro`：给控制台读 Multica 数据用，后续只授予 `console_ro` schema 的 USAGE + 视图 SELECT。
 - `console_app`：`multica_console` 数据库的 owner；控制台启动时会自动在该库创建 `admin_user` / `session` / `audit_log` 三张表。
+- `console_rw`（可选）：仅用于删除已归档 Agent，只授予 `public.agent` 的 SELECT、DELETE 权限；不配置 `WRITE_DATABASE_URL` 时删除功能禁用。
 - 不需要改 Multica 原来的数据库 owner。
 
 ### 3.3 创建只读视图
@@ -161,6 +166,9 @@ APP_DATABASE_URL=postgres://console_app:REPLACE_APP_PASSWORD@postgres:5432/multi
 
 # Multica 只读连接（console_ro → multica）
 READONLY_DATABASE_URL=postgres://console_ro:REPLACE_RO_PASSWORD@postgres:5432/multica?sslmode=disable
+
+# 可选：Multica 可写连接（console_rw → multica，仅用于删除已归档 Agent；留空则禁用删除）
+WRITE_DATABASE_URL=postgres://console_rw:REPLACE_RW_PASSWORD@postgres:5432/multica?sslmode=disable
 
 # 至少 8 位，建议 20 位以上随机串
 INITIAL_ADMIN_USER=admin

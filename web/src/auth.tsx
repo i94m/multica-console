@@ -26,6 +26,11 @@ export const PAGE_PERMISSIONS: PagePermission[] = [
   { key: "accounts", label: "账号管理", path: "/accounts" },
 ];
 
+// Operation-level permissions that can be granted in addition to page access.
+export const ACTION_PERMISSIONS: { key: string; label: string }[] = [
+  { key: "agent_delete", label: "删除已归档 Agent" },
+];
+
 export const ROLE_LABELS: Record<string, string> = {
   super_admin: "超级管理员",
   user: "普通用户",
@@ -40,7 +45,15 @@ export function isSuperAdmin(user: AdminUser | null | undefined) {
 }
 
 export function permissionLabel(key: string) {
-  return PAGE_PERMISSIONS.find((p) => p.key === key)?.label ?? key;
+  return (
+    PAGE_PERMISSIONS.find((p) => p.key === key)?.label ??
+    ACTION_PERMISSIONS.find((p) => p.key === key)?.label ??
+    key
+  );
+}
+
+export function canDeleteAgent(user: AdminUser | null | undefined) {
+  return hasPermission(user, "agents") && hasPermission(user, "agent_delete");
 }
 
 export function firstPermittedPath(user: AdminUser | null | undefined) {

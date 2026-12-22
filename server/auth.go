@@ -23,9 +23,10 @@ const sessionCookieName = "mc_session"
 const sessionTTL = 7 * 24 * time.Hour
 
 const (
-	roleSuperAdmin = "super_admin"
-	roleUser       = "user"
-	permAccounts   = "accounts"
+	roleSuperAdmin  = "super_admin"
+	roleUser        = "user"
+	permAccounts    = "accounts"
+	permAgentDelete = "agent_delete"
 )
 
 type pagePermission struct {
@@ -46,8 +47,28 @@ var pagePermissions = []pagePermission{
 	{Key: "runtimes", Label: "运行时"},
 }
 
-func validPagePermission(key string) bool {
+// actionPermissions lists operation-level permissions that can be granted on
+// top of page access.
+var actionPermissions = []pagePermission{
+	{Key: permAgentDelete, Label: "删除已归档 Agent"},
+}
+
+// assignablePermissions returns all permissions that can be granted to a normal
+// account (pages + actions).
+func assignablePermissions() []pagePermission {
+	out := make([]pagePermission, 0, len(pagePermissions)+len(actionPermissions))
+	out = append(out, pagePermissions...)
+	out = append(out, actionPermissions...)
+	return out
+}
+
+func validPermission(key string) bool {
 	for _, p := range pagePermissions {
+		if p.Key == key {
+			return true
+		}
+	}
+	for _, p := range actionPermissions {
 		if p.Key == key {
 			return true
 		}
@@ -55,7 +76,7 @@ func validPagePermission(key string) bool {
 	return false
 }
 
-// normalizeStoredPermissions keeps only valid page permission keys (never
+// normalizeStoredPermissions keeps only valid assignable permission keys (never
 // "accounts"), deduplicated. Super admins implicitly have every permission, so
 // their stored permission list is always empty.
 func normalizeStoredPermissions(role string, perms []string) ([]string, string) {
@@ -69,7 +90,7 @@ func normalizeStoredPermissions(role string, perms []string) ([]string, string) 
 		if p == "" {
 			continue
 		}
-		if !validPagePermission(p) {
+		if !validPermission(p) {
 			return nil, p
 		}
 		if !seen[p] {
@@ -82,8 +103,9 @@ func normalizeStoredPermissions(role string, perms []string) ([]string, string) 
 
 func effectivePermissions(role string, stored []string) []string {
 	if role == roleSuperAdmin {
-		out := make([]string, 0, len(pagePermissions)+1)
-		for _, p := range pagePermissions {
+		assignable := assignablePermissions()
+		out := make([]string, 0, len(assignable)+1)
+		for _, p := range assignable {
 			out = append(out, p.Key)
 		}
 		return append(out, permAccounts)
@@ -215,13 +237,24 @@ WHERE s.id = $1 AND s.expires_at > now()`, sessionID).Scan(&u.ID, &u.Username, &
 
 // withPerm requires an authenticated user that has been granted `perm`.
 func (s *Server) withPerm(perm string, next http.HandlerFunc) http.HandlerFunc {
-	return s.auth(func(w http.ResponseWriter, r *http.Request) {
-		if !currentUser(r).HasPermission(perm) {
-			writeError(w, http.StatusForbidden, "无权访问该页面")
-			return
-		}
-		next(w, r)
-	})
+	return s.withPerms(perm)(next)
+}
+
+// withPerms requires an authenticated user that has been granted every
+// permission in `perms`.
+func (s *Server) withPerms(perms ...string) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return s.auth(func(w http.ResponseWriter, r *http.Request) {
+			u := currentUser(r)
+			for _, perm := range perms {
+				if !u.HasPermission(perm) {
+					writeError(w, http.StatusForbidden, "无权执行此操作")
+					return
+				}
+			}
+			next(w, r)
+		})
+	}
 }
 
 // superAdminOnly requires an authenticated super admin.
