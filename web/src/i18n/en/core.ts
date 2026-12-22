@@ -13,6 +13,19 @@ const translations: Record<string, string> = {
   "超级管理员": "Super admin",
   "普通用户": "Regular user",
 
+  // Sorting
+  "按 {field} 排序": "Sort by {field}",
+  "升序": "Ascending",
+  "降序": "Descending",
+  "排序字段": "Sort by",
+  "排序方向": "Sort direction",
+  "名称": "Name",
+  "更新时间": "Updated",
+  "按名称升序": "Name A–Z",
+  "按名称降序": "Name Z–A",
+  "Agents": "Agents",
+  "Skills": "Skills",
+
   // Common actions / states
   "取消": "Cancel",
   "保存": "Save",

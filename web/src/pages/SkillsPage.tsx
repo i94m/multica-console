@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
-import { ArrowRight, RefreshCw, Search, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { buildQuery } from "@/lib/api";
+import { useSort, useSorted, type SortDir } from "@/lib/sort";
 import { formatBytes, formatNumber, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
@@ -13,13 +14,28 @@ import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 import { useI18n } from "@/i18n";
 
+const SKILL_SORT_GETTERS = {
+  name: (s: any) => s.name,
+  updated_at: (s: any) => s.updated_at,
+  file_count: (s: any) => Number(s.file_count ?? 0),
+  line_count: (s: any) => Number(s.line_count ?? 0),
+  total_bytes: (s: any) => Number(s.total_bytes ?? 0),
+  agent_count: (s: any) => Number(s.agent_count ?? 0),
+  version_count: (s: any) => Number(s.version_count ?? 1),
+  workspace_name: (s: any) => s.workspace_name,
+};
+
+const SKILL_SORT_DEFAULT_DIR = (key: string): SortDir => (key === "name" || key === "workspace_name" ? "asc" : "desc");
+
 export default function SkillsPage() {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
+  const { sort, toggleSort } = useSort("updated_at", "desc");
   const ws = useFetch<any>("/api/workspaces");
   const { data, loading, error, reload } = useFetch<any>(`/api/skills${buildQuery({ search, workspace_id: workspaceId })}`);
   const items = data?.items ?? [];
+  const sortedItems = useSorted(items, sort, SKILL_SORT_GETTERS);
   const sum = (k: string) => items.reduce((acc: number, s: any) => acc + (Number(s[k]) || 0), 0);
   const totalBindings = items.reduce((acc: number, s: any) => acc + (Number(s.enabled_agent_count ?? s.agent_count) || 0), 0);
   const totalVersions = items.reduce((acc: number, s: any) => acc + (Number(s.version_count ?? 1) || 1), 0);
@@ -57,6 +73,37 @@ export default function SkillsPage() {
             ))}
           </SelectContent>
         </Select>
+        <span className="sort-select">
+          <Select
+            value={sort.key}
+            onValueChange={(v) => {
+              if (v !== sort.key) toggleSort(v, SKILL_SORT_DEFAULT_DIR(v));
+            }}
+          >
+            <SelectTrigger aria-label={t("排序字段")} className="h-8 w-[136px] rounded-[8px] text-[11.5px]">
+              <SelectValue placeholder={t("排序字段")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">{t("名称")}</SelectItem>
+              <SelectItem value="updated_at">{t("更新时间")}</SelectItem>
+              <SelectItem value="file_count">{t("文件数")}</SelectItem>
+              <SelectItem value="line_count">{t("行数")}</SelectItem>
+              <SelectItem value="total_bytes">{t("内容体量")}</SelectItem>
+              <SelectItem value="agent_count">{t("绑定 Agent")}</SelectItem>
+              <SelectItem value="version_count">{t("版本数")}</SelectItem>
+              <SelectItem value="workspace_name">{t("工作区")}</SelectItem>
+            </SelectContent>
+          </Select>
+          <button
+            type="button"
+            className="sort-dir-btn"
+            aria-label={sort.dir === "asc" ? t("升序") : t("降序")}
+            title={`${t("排序方向")} · ${sort.dir === "asc" ? t("升序") : t("降序")}`}
+            onClick={() => toggleSort(sort.key)}
+          >
+            {sort.dir === "asc" ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
+        </span>
         <span className="tag mono">{items.length} SKILLS</span>
       </div>
 
@@ -73,7 +120,7 @@ export default function SkillsPage() {
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" style={{ marginTop: 20 }}>
-          {items.map((s: any) => (
+          {sortedItems.map((s: any) => (
             <Link
               key={s.id}
               to={`/skills/${s.id}`}
@@ -122,7 +169,7 @@ export default function SkillsPage() {
               </div>
             </Link>
           ))}
-          {!items.length && (
+          {!sortedItems.length && (
             <div className="col-span-full rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("没有匹配的 Skill")}</div>
           )}
         </div>

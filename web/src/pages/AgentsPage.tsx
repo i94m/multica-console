@@ -23,8 +23,19 @@ import {
 import { StatusBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, useSorted } from "@/lib/sort";
 import { canDeleteAgent, useAuth } from "@/auth";
 import { useI18n } from "@/i18n";
+
+const AGENT_SORT_GETTERS = {
+  name: (a: any) => a.name,
+  runtime: (a: any) => a.runtime_name || a.model,
+  tasks_30d: (a: any) => Number(a.tasks_30d ?? 0),
+  tokens_30d: (a: any) => Number(a.tokens_30d ?? 0),
+  cost_usd_30d: (a: any) => Number(a.cost_usd_30d ?? 0),
+  last_task_at: (a: any) => a.last_task_at ?? null,
+};
 
 export default function AgentsPage() {
   const navigate = useNavigate();
@@ -36,6 +47,7 @@ export default function AgentsPage() {
   const [status, setStatus] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const { sort, toggleSort } = useSort("last_task_at", "desc");
 
   const ws = useFetch<any>("/api/workspaces");
   const query = buildQuery({ search, workspace_id: workspaceId, archived, status });
@@ -43,6 +55,7 @@ export default function AgentsPage() {
 
   const canDelete = canDeleteAgent(user);
   const items = data?.items ?? [];
+  const sortedItems = useSorted(items, sort, AGENT_SORT_GETTERS);
   const working = items.filter((a: any) => a.status === "working").length;
   const online = items.filter((a: any) => a.runtime_status === "online").length;
   const withUsage = items.filter((a: any) => a.tokens_30d > 0).length;
@@ -131,15 +144,15 @@ export default function AgentsPage() {
       ) : (
         <section className="panel agents-panel" style={{ marginTop: 20 }}>
           <div className="dir-head">
-            <span>{t("Agent")}</span>
-            <span>{t("Runtime · 模型")}</span>
-            <span>{t("30 天任务")}</span>
-            <span>{t("30 天 TOKEN")}</span>
-            <span>{t("成本")}</span>
-            <span>{t("最近")}</span>
+            <SortableHeader label={t("Agent")} sortKey="name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <SortableHeader label={t("Runtime · 模型")} sortKey="runtime" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <SortableHeader label={t("30 天任务")} sortKey="tasks_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+            <SortableHeader label={t("30 天 TOKEN")} sortKey="tokens_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+            <SortableHeader label={t("成本")} sortKey="cost_usd_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+            <SortableHeader label={t("最近")} sortKey="last_task_at" sort={sort} onToggle={toggleSort} defaultDir="desc" />
             <span />
           </div>
-          {items.map((a: any) => (
+          {sortedItems.map((a: any) => (
             <div
               key={a.id}
               className="dir-row"
@@ -219,7 +232,7 @@ export default function AgentsPage() {
               </div>
             </div>
           ))}
-          {!items.length && (
+          {!sortedItems.length && (
             <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("没有匹配的 Agent")}</div>
           )}
         </section>

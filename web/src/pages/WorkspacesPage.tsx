@@ -5,17 +5,34 @@ import { formatNumber, formatPercent, formatTokens, formatUSD, relativeTime, for
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { RefreshButton } from "@/components/RefreshButton";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, useSorted } from "@/lib/sort";
 import { TONE_CLASS, toneFor } from "@/lib/tone";
 import { useI18n } from "@/i18n";
+
+const WORKSPACE_SORT_GETTERS = {
+  name: (w: any) => w.name,
+  issue_rate: (w: any) => {
+    const total = w.issues_total ?? w.issue_count ?? 0;
+    const done = w.issues_done ?? 0;
+    return w.issues_done_rate ?? (total ? done / total : 0);
+  },
+  tokens_30d: (w: any) => w.tokens_30d ?? 0,
+  tasks_30d: (w: any) => w.tasks_30d ?? 0,
+  member_count: (w: any) => w.member_count ?? 0,
+  runtime_online_count: (w: any) => w.runtime_online_count ?? 0,
+};
 
 export default function WorkspacesPage() {
   const { t } = useI18n();
   const { data, loading, error, reload } = useFetch<any>("/api/workspaces");
+  const { sort, toggleSort } = useSort("tokens_30d", "desc");
+  const items = data?.items ?? [];
+  const sortedItems = useSorted(items, sort, WORKSPACE_SORT_GETTERS);
 
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
 
-  const items = data?.items ?? [];
   const sum = (k: string) => items.reduce((acc: number, w: any) => acc + (Number(w[k]) || 0), 0);
   const totalAgents = sum("agent_count");
   const totalSkills = sum("skill_count");
@@ -71,15 +88,15 @@ export default function WorkspacesPage() {
 
       <section className="panel" style={{ marginTop: 20 }}>
         <div className="dir-head">
-          <span>{t("工作区")}</span>
-          <span>{t("ISSUE 完成度")}</span>
-          <span>{t("30 天 TOKEN")}</span>
-          <span>{t("30 天任务")}</span>
-          <span>{t("规模")}</span>
-          <span>RUNTIME</span>
+          <SortableHeader label={t("工作区")} sortKey="name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+          <SortableHeader label={t("ISSUE 完成度")} sortKey="issue_rate" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("30 天 TOKEN")} sortKey="tokens_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("30 天任务")} sortKey="tasks_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("规模")} sortKey="member_count" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label="RUNTIME" sortKey="runtime_online_count" sort={sort} onToggle={toggleSort} defaultDir="desc" />
           <span />
         </div>
-        {items.map((w: any) => {
+        {sortedItems.map((w: any) => {
           const tone = toneFor(w.name);
           const total = w.issues_total ?? w.issue_count ?? 0;
           const done = w.issues_done ?? 0;
@@ -137,7 +154,7 @@ export default function WorkspacesPage() {
             </Link>
           );
         })}
-        {!items.length && (
+        {!sortedItems.length && (
           <div className="m-4 rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("暂无工作区")}</div>
         )}
       </section>

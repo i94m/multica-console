@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, useSorted } from "@/lib/sort";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +52,14 @@ interface PermDef {
 }
 
 type Role = "super_admin" | "user";
+
+const ACCOUNT_SORT_GETTERS: Record<string, (a: Account) => string | number | null | undefined> = {
+  username: (a) => a.username ?? "",
+  role: (a) => a.role ?? "",
+  permission_count: (a) => (a.role === "super_admin" ? 999 : (a.permissions?.length ?? 0)),
+  last_login_at: (a) => a.last_login_at ?? "",
+  created_at: (a) => a.created_at ?? "",
+};
 
 function RoleBadge({ role }: { role: string }) {
   const { t } = useI18n();
@@ -341,6 +351,8 @@ export default function AccountsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const items: Account[] = data?.items ?? [];
+  const { sort, toggleSort } = useSort("created_at", "desc");
+  const sortedItems = useSorted(items, sort, ACCOUNT_SORT_GETTERS);
   const defs: PermDef[] = useMemo(() => {
     const fromServer = data?.available_permissions;
     if (Array.isArray(fromServer) && fromServer.length) return fromServer;
@@ -423,16 +435,16 @@ export default function AccountsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("账号")}</TableHead>
-              <TableHead>{t("角色")}</TableHead>
-              <TableHead>{t("页面权限")}</TableHead>
-              <TableHead>{t("最近登录")}</TableHead>
-              <TableHead>{t("创建时间")}</TableHead>
+              <TableHead><SortableHeader label={t("账号")} sortKey="username" sort={sort} onToggle={toggleSort} defaultDir="asc" /></TableHead>
+              <TableHead><SortableHeader label={t("角色")} sortKey="role" sort={sort} onToggle={toggleSort} defaultDir="asc" /></TableHead>
+              <TableHead><SortableHeader label={t("页面权限")} sortKey="permission_count" sort={sort} onToggle={toggleSort} defaultDir="desc" /></TableHead>
+              <TableHead><SortableHeader label={t("最近登录")} sortKey="last_login_at" sort={sort} onToggle={toggleSort} defaultDir="desc" /></TableHead>
+              <TableHead><SortableHeader label={t("创建时间")} sortKey="created_at" sort={sort} onToggle={toggleSort} defaultDir="desc" /></TableHead>
               <TableHead className="text-right">{t("操作")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((a) => {
+            {sortedItems.map((a) => {
               const self = a.id === user?.id;
               return (
                 <TableRow key={a.id}>
@@ -487,7 +499,7 @@ export default function AccountsPage() {
                 </TableRow>
               );
             })}
-            {!items.length && (
+            {!sortedItems.length && (
               <TableRow>
                 <TableCell colSpan={6}>
                   <div className="py-10 text-center text-xs text-ink-muted">{t("暂无账号")}</div>

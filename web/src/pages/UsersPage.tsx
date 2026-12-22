@@ -1,42 +1,45 @@
 import { useState } from "react";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Link } from "react-router-dom";
-import { ArrowRight, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useFetch } from "@/lib/useFetch";
 import { formatDate, formatNumber, formatPercent, formatTokens, formatUSD, relativeTime } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClientTypeBadge } from "@/components/StatusBadge";
 import { Avatar } from "@/components/Avatar";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, useSorted } from "@/lib/sort";
 import { useI18n } from "@/i18n";
+
+const USER_SORT_GETTERS: Record<string, (u: any) => string | number | null | undefined> = {
+  name: (u) => u.name ?? "",
+  active_days_30d: (u) => Number(u.active_days_30d) || 0,
+  tasks_30d: (u) => Number(u.tasks_30d) || 0,
+  tokens_30d: (u) => Number(u.tokens_30d) || 0,
+  comments_30d: (u) => Number(u.comments_30d) || 0,
+  client: (u) => (u.last_client_type === "desktop" ? 0 : u.last_client_type === "web" ? 1 : 2),
+};
 
 export default function UsersPage() {
   const { t } = useI18n();
   const { data, loading, error, reload } = useFetch<any>("/api/users");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("activity");
+  const { sort, toggleSort } = useSort("active_days_30d", "desc");
+
+  const all = data?.items ?? [];
+  const filtered = all.filter((u: any) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return u.name?.toLowerCase().includes(s) || u.email?.toLowerCase().includes(s);
+  });
+  const items = useSorted(filtered, sort, USER_SORT_GETTERS);
 
   if (loading && !data) return <LoadingBlock />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
 
-  const all = data?.items ?? [];
-  const items = all.filter((u: any) => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return u.name?.toLowerCase().includes(s) || u.email?.toLowerCase().includes(s);
-  }).sort((a: any, b: any) => {
-    const lastActive = (u: any) => Date.parse(u.last_active_at ?? "") || 0;
-    if (sort === "client") {
-      const clientRank = (u: any) => u.last_client_type === "desktop" ? 0 : u.last_client_type === "web" ? 1 : 2;
-      return clientRank(a) - clientRank(b) || lastActive(b) - lastActive(a) || String(a.id).localeCompare(String(b.id));
-    }
-    const metric = sort === "tokens" ? "tokens_30d" : "active_days_30d";
-    const difference = (Number(b[metric]) || 0) - (Number(a[metric]) || 0);
-    return difference || lastActive(b) - lastActive(a) || String(a.id).localeCompare(String(b.id));
-  });
   const sum = (k: string) => all.reduce((acc: number, u: any) => acc + (Number(u[k]) || 0), 0);
   const active = all.filter((u: any) => u.last_active_at && Date.now() - new Date(u.last_active_at).getTime() < 30 * 86400000).length;
   const totalTasks = sum("tasks_30d");
@@ -56,16 +59,6 @@ export default function UsersPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
               <Input className="w-[210px] pl-8" aria-label={t("搜索用户")} placeholder={t("搜索姓名或邮箱")} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <Select value={sort} onValueChange={setSort}>
-              <SelectTrigger className="w-[180px]" aria-label={t("用户排序")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="activity">{t("活跃度从高到低")}</SelectItem>
-                <SelectItem value="tokens">{t("Token 用量从高到低")}</SelectItem>
-                <SelectItem value="client">{t("客户端：桌面端优先")}</SelectItem>
-              </SelectContent>
-            </Select>
             <RefreshButton loading={loading} error={error} onRefresh={reload} />
           </>
         }
@@ -80,12 +73,12 @@ export default function UsersPage() {
 
       <section className="panel" style={{ marginTop: 20 }}>
         <div className="dir-head">
-          <span>{t("用户")}</span>
-          <span>{t("活跃")}</span>
-          <span>{t("30 天任务")}</span>
-          <span>{t("30 天 TOKEN")}</span>
-          <span>{t("协作")}</span>
-          <span>{t("客户端")}</span>
+          <SortableHeader label={t("用户")} sortKey="name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+          <SortableHeader label={t("活跃")} sortKey="active_days_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("30 天任务")} sortKey="tasks_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("30 天 TOKEN")} sortKey="tokens_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("协作")} sortKey="comments_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+          <SortableHeader label={t("客户端")} sortKey="client" sort={sort} onToggle={toggleSort} defaultDir="asc" />
           <span />
         </div>
         {items.map((u: any) => (

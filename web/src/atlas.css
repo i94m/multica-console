@@ -626,6 +626,17 @@ a.working-row:hover .dir-arrow{border-color:var(--cobalt);color:var(--cobalt);ba
 .working-empty-sub{font-size:10.5px;color:var(--ink-muted)}
 .working-more{padding-top:10px;text-align:center;font-size:10px;color:var(--ink-faint)}
 
+/* Sortable headers / sort controls */
+.sort-btn{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:0;border:0;background:transparent;font:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;transition:color .15s ease}
+.sort-btn:hover,.sort-btn.active{color:var(--ink-soft)}
+.sort-btn.right{flex-direction:row-reverse}
+.sort-btn .sort-ico{width:11px;height:11px;flex:none;opacity:.3;transition:opacity .15s ease}
+.sort-btn:hover .sort-ico,.sort-btn.active .sort-ico{opacity:.9}
+.sort-btn.active .sort-ico{color:var(--cobalt)}
+.sort-select{display:inline-flex;align-items:center;gap:6px}
+.sort-dir-btn{display:inline-flex;align-items:center;justify-content:center;height:32px;width:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-muted);cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease}
+.sort-dir-btn:hover{border-color:var(--line-strong);color:var(--ink);background:var(--hover)}
+
 /* responsive system */
 @media (max-width:1023px){
   .wrap{padding:24px 20px 56px}

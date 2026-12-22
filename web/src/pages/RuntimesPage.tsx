@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NoteStrip, PageFoot, Ribbon, RibbonCell } from "@/components/atlas";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, useSorted } from "@/lib/sort";
 import { ICO_CLASS, TONE_CLASS, TONE_VAR, type Tone } from "@/lib/tone";
 import { useI18n } from "@/i18n";
 
@@ -21,17 +23,28 @@ const providerTone: Record<string, Tone> = {
   openclaw: "rose",
 };
 
+const RUNTIME_SORT_GETTERS = {
+  name: (r: any) => r.custom_name || r.name,
+  provider: (r: any) => r.provider,
+  device_info: (r: any) => r.device_info,
+  owner_name: (r: any) => r.owner_name,
+  tasks_30d: (r: any) => r.tasks_30d ?? 0,
+  tokens_30d: (r: any) => r.tokens_30d ?? 0,
+  last_seen_at: (r: any) => (r.last_seen_at ? Date.parse(r.last_seen_at) : null),
+};
+
 export default function RuntimesPage() {
   const { t } = useI18n();
   const { data, loading, error, reload } = useFetch<any>("/api/runtimes");
   const sys = useFetch<any>("/api/system");
   const [statusFilter, setStatusFilter] = useState("");
+  const { sort, toggleSort } = useSort("last_seen_at", "desc");
+  const all = data?.items ?? [];
+  const filtered = all.filter((r: any) => !statusFilter || r.status === statusFilter);
+  const items = useSorted(filtered, sort, RUNTIME_SORT_GETTERS);
 
   if (loading && !data) return <LoadingBlock label={t("正在加载数据...")} />;
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
-
-  const all = data?.items ?? [];
-  const items = all.filter((r: any) => !statusFilter || r.status === statusFilter);
   const online = all.filter((r: any) => r.status === "online").length;
   const total = all.length;
   const providers = [...new Set(all.map((r: any) => r.provider))] as string[];
@@ -142,13 +155,19 @@ export default function RuntimesPage() {
             <span className="tag mono">{t("{count} 条", { count: items.length })}</span>
           </div>
           <div className="dir-head rt-head">
-            <span>Runtime</span>
-            <span>{t("Provider · 模式")}</span>
-            <span>{t("设备")}</span>
-            <span>Owner</span>
-            <span className="text-right">{t("30 天任务")}</span>
-            <span className="text-right">Token</span>
-            <span className="text-right">{t("心跳")}</span>
+            <SortableHeader label="Runtime" sortKey="name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <SortableHeader label={t("Provider · 模式")} sortKey="provider" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <SortableHeader label={t("设备")} sortKey="device_info" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <SortableHeader label="Owner" sortKey="owner_name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+            <div style={{ textAlign: "right" }}>
+              <SortableHeader label={t("30 天任务")} sortKey="tasks_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" />
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <SortableHeader label="Token" sortKey="tokens_30d" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" />
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <SortableHeader label={t("心跳")} sortKey="last_seen_at" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" />
+            </div>
           </div>
           <div style={{ maxHeight: 720, overflow: "auto" }} className="scrollbar-thin">
             {items.map((r: any) => {

@@ -17,6 +17,8 @@ import { useFetch } from "@/lib/useFetch";
 import { buildQuery } from "@/lib/api";
 import { fillDailySeries, formatCompact, formatNumber, formatPercent, formatTokens, formatUSD, splitCompact } from "@/lib/format";
 import { PageHeader, LoadingBlock, ErrorBlock } from "@/components/ui/misc";
+import { SortableHeader } from "@/components/SortableHeader";
+import { useSort, sortItems } from "@/lib/sort";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_ALL } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -489,6 +491,7 @@ export default function UsagePage() {
 
 function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind: string; totals: any }) {
   const { t } = useI18n();
+  const { sort, toggleSort } = useSort("total_tokens", "desc");
   if (!rows?.length) {
     return <div className="rounded-[14px] border border-dashed border-line bg-paper py-14 text-center text-xs text-ink-muted">{t("暂无用量数据")}</div>;
   }
@@ -498,18 +501,26 @@ function BreakdownTable({ rows, kind, totals }: { rows: any[] | undefined; kind:
   const sumCost = rows.reduce((acc, r) => acc + (r.cost_usd ?? 0), 0);
   const sumUnpriced = rows.reduce((acc, r) => acc + (r.unpriced_tokens ?? 0), 0);
   const sumTasks = rows.reduce((acc, r) => acc + (r.tasks ?? 0), 0);
+  const sortedRows = sortItems(rows, sort, {
+    name: (r) => r.name ?? r.model ?? r.provider ?? r.id ?? "",
+    total_tokens: (r) => Number(r.total_tokens ?? 0),
+    share: (r) => Number(r.total_tokens ?? 0),
+    tasks: (r) => Number(r.tasks ?? 0),
+    cost_usd: (r) => Number(r.cost_usd ?? 0),
+    unpriced_tokens: (r) => Number(r.unpriced_tokens ?? 0),
+  });
 
   return (
     <div className="data-table">
       <div className="dt-head">
-        <span>{labelHeader}</span>
-        <span>{t("Token 用量")}</span>
-        <span className="r">{t("任务次数")}</span>
-        <span className="r">{t("占比")}</span>
-        <span className="r">{t("估算成本")}</span>
-        <span className="r">{t("未定价 Token")}</span>
+        <SortableHeader label={labelHeader} sortKey="name" sort={sort} onToggle={toggleSort} defaultDir="asc" />
+        <SortableHeader label={t("Token 用量")} sortKey="total_tokens" sort={sort} onToggle={toggleSort} defaultDir="desc" />
+        <span className="r"><SortableHeader label={t("任务次数")} sortKey="tasks" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" /></span>
+        <span className="r"><SortableHeader label={t("占比")} sortKey="share" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" /></span>
+        <span className="r"><SortableHeader label={t("估算成本")} sortKey="cost_usd" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" /></span>
+        <span className="r"><SortableHeader label={t("未定价 Token")} sortKey="unpriced_tokens" sort={sort} onToggle={toggleSort} defaultDir="desc" align="right" /></span>
       </div>
-      {rows.map((r: any, idx: number) => {
+      {sortedRows.map((r: any, idx: number) => {
         const color = categoryColor(r.model ?? r.name ?? r.id ?? r.provider ?? "");
         const nameNode =
           kind === "agent" ? (
