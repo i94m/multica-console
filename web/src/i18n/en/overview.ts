@@ -27,6 +27,8 @@ const translations: Record<string, string> = {
   "人": "users",
   "仅展示前 {shown} 个，共 {total} 个正在工作的 Agent": "Showing first {shown} of {total} working agents",
   "任务 {id}": "Task {id}",
+  "发起人 {name}": "Started by {name}",
+  "任务发起人": "Task initiator",
   "任务成功率": "Task success rate",
   "任务趋势": "Task trend",
   "任务运行中": "Task running",

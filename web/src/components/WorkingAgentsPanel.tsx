@@ -30,6 +30,7 @@ export interface WorkingAgent {
   workspace_id: string;
   workspace_name: string;
   owner_name?: string | null;
+  initiator_name?: string | null;
   runtime_name?: string | null;
   runtime_status?: string | null;
   model?: string | null;
@@ -86,6 +87,9 @@ export function WorkingAgentsPanel({
       <div className="working-head">
         <div>
           <div className="working-title-row">
+            <span className="working-title-icon" aria-hidden="true">
+              <Bot />
+            </span>
             <h2 className="panel-title working-title" aria-label={title}>
               {Array.from(title).map((ch, i) => (
                 <span
@@ -98,7 +102,9 @@ export function WorkingAgentsPanel({
                 </span>
               ))}
             </h2>
-            <span className={`working-count ${hasWorking ? "live" : ""}`}>{formatNumber(total)} WORKING</span>
+            <span className={`working-count ${hasWorking ? "live" : ""}`}>
+              <span className="working-count-text">{formatNumber(total)} Running</span>
+            </span>
           </div>
           <div className="panel-sub">{t("实时展示正在执行任务的 Agent、当前任务与运行节点")}</div>
         </div>
@@ -172,7 +178,16 @@ export function WorkingAgentsPanel({
                       </div>
                       <div className="working-task-sub">
                         <span className="working-task-dot" />
-                        {t("运行中")}{a.started_at ? ` · ${t("开始于 {time}", { time: relativeTime(a.started_at) })}` : ""}
+                        {t("运行中")}
+                        {a.initiator_name && (
+                          <>
+                            {" · "}
+                            <span className="working-task-initiator" title={t("任务发起人")}>
+                              {t("发起人 {name}", { name: a.initiator_name })}
+                            </span>
+                          </>
+                        )}
+                        {a.started_at ? ` · ${t("开始于 {time}", { time: relativeTime(a.started_at) })}` : ""}
                       </div>
                     </>
                   ) : (

@@ -253,16 +253,19 @@ SELECT a.id::text, a.name, COALESCE(a.avatar_url, ''), a.workspace_id::text, a.w
  i.id::text, i.number, i.title,
  ` + chatTitleExpr + `,
  t.started_at,
- COALESCE(EXTRACT(EPOCH FROM (now() - COALESCE(t.started_at, t.created_at)))::bigint, 0)
+ COALESCE(EXTRACT(EPOCH FROM (now() - COALESCE(t.started_at, t.created_at)))::bigint, 0),
+ COALESCE(iu.name, '')
 FROM console_ro.agents a
 LEFT JOIN LATERAL (
- SELECT tk.id, tk.status, tk.trigger_summary, tk.issue_id, tk.chat_session_id, tk.started_at, tk.created_at
+ SELECT tk.id, tk.status, tk.trigger_summary, tk.issue_id, tk.chat_session_id, tk.started_at, tk.created_at,
+  tk.initiator_user_id, tk.originator_user_id
  FROM console_ro.tasks tk
  WHERE tk.agent_id = a.id AND tk.status = 'running'
  ORDER BY tk.started_at DESC NULLS LAST, tk.created_at DESC
  LIMIT 1
 ) t ON true
 LEFT JOIN console_ro.issues i ON i.id = t.issue_id` + chatTitleJoin + `
+LEFT JOIN console_ro.users iu ON iu.id = COALESCE(t.initiator_user_id, t.originator_user_id)
 WHERE a.archived_at IS NULL AND a.status = 'working'
 ORDER BY t.started_at ASC NULLS LAST, a.name ASC
 LIMIT 50`
@@ -275,10 +278,11 @@ LIMIT 50`
 			var issueNumber *int
 			var startedAt *time.Time
 			var runningSeconds int64
+			var initiatorName string
 			if err := rows.Scan(&id, &name, &avatar, &wsID, &wsName, &ownerName,
 				&runtimeID, &runtimeName, &runtimeStatus, &model, &updatedAt,
 				&taskID, &taskStatus, &triggerSummary, &issueID, &issueNumber, &issueTitle,
-				&chatTitle, &startedAt, &runningSeconds); err != nil {
+				&chatTitle, &startedAt, &runningSeconds, &initiatorName); err != nil {
 				continue
 			}
 			workingAgents = append(workingAgents, map[string]any{
@@ -289,6 +293,7 @@ LIMIT 50`
 				"task_id": taskID, "task_status": taskStatus, "trigger_summary": triggerSummary,
 				"issue_id": issueID, "issue_number": issueNumber, "issue_title": issueTitle,
 				"chat_title": chatTitle,
+				"initiator_name": initiatorName,
 				"started_at": startedAt, "running_seconds": runningSeconds,
 			})
 		}
